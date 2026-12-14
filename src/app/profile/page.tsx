@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Camera,
@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { PageTransition } from "@/components/PageTransition";
+import { PageTransition } from "@/components/layout/PageTransition";
 import { BrutalCard } from "@/components/ui/BrutalCard";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 import { BrutalInput } from "@/components/ui/BrutalInput";
@@ -54,24 +54,28 @@ export default function ProfilePage() {
   const [draftUsername, setDraftUsername] = useState("");
   const [draftBio, setDraftBio] = useState("");
 
-  const loadAll = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const p = await ensureLocalProfile();
-      const allHistory = await db.history.orderBy("createdAt").reverse().toArray();
-      setProfile(p);
-      setDraftName(p.displayName);
-      setDraftUsername(p.username);
-      setDraftBio(p.bio);
-      setItems(allHistory);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    let active = true;
+    Promise.all([
+      ensureLocalProfile(),
+      db.history.orderBy("createdAt").reverse().toArray(),
+    ])
+      .then(([p, allHistory]) => {
+        if (!active) return;
+        setProfile(p);
+        setDraftName(p.displayName);
+        setDraftUsername(p.username);
+        setDraftBio(p.bio);
+        setItems(allHistory);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

@@ -11,9 +11,9 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { PageTransition } from "@/components/PageTransition";
-import { HomeTelemetryHero } from "@/components/HomeTelemetryHero";
-import { ExpandableSearchBar } from "@/components/ExpandableSearchBar";
+import { PageTransition } from "@/components/layout/PageTransition";
+import { HomeTelemetryHero } from "@/components/home/HomeTelemetryHero";
+import { ExpandableSearchBar } from "@/components/home/ExpandableSearchBar";
 import { BrutalCard } from "@/components/ui/BrutalCard";
 
 export default function HomePage() {

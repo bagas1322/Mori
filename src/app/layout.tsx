@@ -9,8 +9,8 @@ import {
   Sora,
 } from "next/font/google";
 import "./globals.css";
-import { AppProviders } from "@/components/AppProviders";
-import { FloatingDock } from "@/components/FloatingDock";
+import { AppProviders } from "@/components/layout/AppProviders";
+import { FloatingDock } from "@/components/layout/FloatingDock";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],

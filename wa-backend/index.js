@@ -24,16 +24,32 @@ app.use(express.json());
 
 const upload = multer({ dest: path.join(os.tmpdir(), "mori-wa-uploads") });
 const PORT = process.env.PORT || 4000;
-const AUTH_DIR = path.join(__dirname, "auth_session");
+const SESSIONS_ROOT = path.join(__dirname, "sessions");
 
-let sock = null;
-let isConnected = false;
+// Map<cleanNumber, { sock, connected }>
+const sessions = new Map();
 
-async function initSocket() {
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+function normalizePhoneNumber(raw) {
+  let digits = String(raw || "").replace(/[^0-9]/g, "");
+  if (digits.startsWith("08")) {
+    digits = "62" + digits.slice(1);
+  }
+  return digits;
+}
+
+async function getOrCreateSession(cleanNumber) {
+  const existing = sessions.get(cleanNumber);
+  if (existing && existing.sock) {
+    return existing;
+  }
+
+  const sessionDir = path.join(SESSIONS_ROOT, cleanNumber);
+  fs.mkdirSync(sessionDir, { recursive: true });
+
+  const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
   const { version } = await fetchLatestBaileysVersion();
 
-  sock = makeWASocket({
+  const sock = makeWASocket({
     version,
     auth: state,
     logger: pino({ level: "silent" }),
@@ -41,55 +57,70 @@ async function initSocket() {
     browser: ["Mori Studio", "Chrome", "126.0"],
   });
 
+  const entry = { sock, connected: false };
+  sessions.set(cleanNumber, entry);
+
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", (update) => {
     const { connection, lastDisconnect } = update;
     if (connection === "open") {
-      isConnected = true;
-      console.log("WhatsApp connected as:", sock.user?.id);
+      entry.connected = true;
+      console.log(`WhatsApp connected [${cleanNumber}]:`, sock.user?.id);
     } else if (connection === "close") {
-      isConnected = false;
+      entry.connected = false;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
-      if (statusCode !== DisconnectReason.loggedOut) {
-        setTimeout(() => initSocket().catch(console.error), 3000);
+      if (statusCode === DisconnectReason.loggedOut) {
+        sessions.delete(cleanNumber);
+      } else {
+        setTimeout(() => {
+          sessions.delete(cleanNumber);
+          getOrCreateSession(cleanNumber).catch(console.error);
+        }, 3000);
       }
     }
   });
 
-  return sock;
+  return entry;
 }
 
 app.get("/health", (req, res) => {
   res.json({
     ok: true,
-    connected: isConnected,
-    user: sock?.user || null,
+    activeSessions: sessions.size,
+  });
+});
+
+app.get("/status", (req, res) => {
+  const cleanNumber = normalizePhoneNumber(req.query?.phone);
+  if (!cleanNumber) {
+    return res.json({ connected: false, user: null });
+  }
+  const entry = sessions.get(cleanNumber);
+  res.json({
+    connected: Boolean(entry?.connected),
+    user: entry?.sock?.user || null,
   });
 });
 
 app.post("/pair", async (req, res) => {
   try {
-    const rawPhone = String(req.body?.phoneNumber || "");
-    const cleanNumber = rawPhone.replace(/[^0-9]/g, "");
-    if (cleanNumber.length < 8) {
+    const cleanNumber = normalizePhoneNumber(req.body?.phoneNumber);
+    if (cleanNumber.length < 9) {
       return res.status(400).json({ error: "Nomor WhatsApp tidak valid." });
     }
 
-    if (!sock) {
-      await initSocket();
-    }
-
-    if (isConnected) {
+    const entry = await getOrCreateSession(cleanNumber);
+    if (entry.connected) {
       return res.json({
         connected: true,
-        user: sock.user,
+        user: entry.sock.user,
         pairingCode: null,
       });
     }
 
     await new Promise((r) => setTimeout(r, 1500));
-    const code = await sock.requestPairingCode(cleanNumber);
+    const code = await entry.sock.requestPairingCode(cleanNumber);
     const formatted = code?.match(/.{1,4}/g)?.join("-") || code;
 
     res.json({ pairingCode: formatted });
@@ -115,7 +146,13 @@ function buildWebpSticker(inputPath, outPath, memeText) {
 
     ffmpeg(inputPath)
       .videoFilters(filters)
-      .outputOptions(["-vcodec libwebp", "-lossless 0", "-q:v 80", "-loop 0", "-an"])
+      .outputOptions([
+        "-vcodec libwebp",
+        "-lossless 0",
+        "-q:v 80",
+        "-loop 0",
+        "-an",
+      ])
       .save(outPath)
       .on("end", () => resolve(outPath))
       .on("error", reject);
@@ -145,9 +182,12 @@ app.post(
     { name: "audio", maxCount: 1 },
   ]),
   async (req, res) => {
-    if (!sock || !isConnected || !sock.user?.id) {
+    const cleanNumber = normalizePhoneNumber(req.body?.phoneNumber);
+    const entry = sessions.get(cleanNumber);
+
+    if (!entry || !entry.connected || !entry.sock) {
       return res.status(400).json({
-        error: "WhatsApp belum terhubung. Lakukan pairing terlebih dahulu.",
+        error: "WhatsApp belum terhubung untuk nomor ini. Silakan pairing terlebih dahulu.",
       });
     }
 
@@ -165,20 +205,20 @@ app.post(
       await buildWebpSticker(mediaFile.path, tmpWebp, memeText);
       const webpBuffer = fs.readFileSync(tmpWebp);
 
-      const myJid = sock.user.id.replace(/:\d+@/, "@");
-      await sock.sendMessage(myJid, { sticker: webpBuffer });
+      const targetJid = `${cleanNumber}@s.whatsapp.net`;
+      await entry.sock.sendMessage(targetJid, { sticker: webpBuffer });
 
       if (audioFile) {
         await buildOpusOgg(audioFile.path, tmpOgg, audioStart, audioEnd);
         const oggBuffer = fs.readFileSync(tmpOgg);
-        await sock.sendMessage(myJid, {
+        await entry.sock.sendMessage(targetJid, {
           audio: oggBuffer,
           mimetype: "audio/ogg; codecs=opus",
           ptt: true,
         });
       }
 
-      res.json({ ok: true, deliveredTo: myJid });
+      res.json({ ok: true, deliveredTo: targetJid });
     } catch (err) {
       res.status(500).json({
         error: err?.message || "Gagal mengirim stiker ke WhatsApp.",
@@ -193,7 +233,12 @@ app.post(
 
 app.listen(PORT, () => {
   console.log(`Mori WA Backend running on port ${PORT}`);
-  if (fs.existsSync(AUTH_DIR)) {
-    initSocket().catch(() => {});
+  if (fs.existsSync(SESSIONS_ROOT)) {
+    const dirs = fs.readdirSync(SESSIONS_ROOT, { withFileTypes: true });
+    for (const d of dirs) {
+      if (d.isDirectory()) {
+        getOrCreateSession(d.name).catch(() => {});
+      }
+    }
   }
 });

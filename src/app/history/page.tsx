@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Clock,
   ExternalLink,
@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { PageTransition } from "@/components/PageTransition";
+import { PageTransition } from "@/components/layout/PageTransition";
 import { BrutalCard } from "@/components/ui/BrutalCard";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 import { BrutalInput } from "@/components/ui/BrutalInput";
@@ -32,16 +32,13 @@ const TYPE_FILTERS: Array<{ id: "all" | HistoryType; label: string }> = [
 ];
 
 function OfflineAudioPlayer({ blob }: { blob: Blob }) {
-  const [src, setSrc] = useState<string | null>(null);
+  const objectUrl = useMemo(() => URL.createObjectURL(blob), [blob]);
 
   useEffect(() => {
-    const objectUrl = URL.createObjectURL(blob);
-    setSrc(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
-  }, [blob]);
+  }, [objectUrl]);
 
-  if (!src) return null;
-  return <audio src={src} controls className="w-full h-9 mt-2" />;
+  return <audio src={objectUrl} controls className="w-full h-9 mt-2" />;
 }
 
 export default function HistoryPage() {
@@ -52,22 +49,25 @@ export default function HistoryPage() {
   const [query, setQuery] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const loadItems = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const all = await db.history
-        .filter((item) => item.deletedAt === null)
-        .reverse()
-        .sortBy("createdAt");
-      setItems(all.reverse());
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    let active = true;
+    db.history
+      .filter((item) => item.deletedAt === null)
+      .reverse()
+      .sortBy("createdAt")
+      .then((all) => {
+        if (active) {
+          setItems(all.reverse());
+          setIsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

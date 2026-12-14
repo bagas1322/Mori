@@ -16,7 +16,6 @@ import {
   Play,
   Plus,
   QrCode,
-  RefreshCw,
   Send,
   Smartphone,
   Trash2,
@@ -27,7 +26,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { PageTransition } from "@/components/PageTransition";
+import { PageTransition } from "@/components/layout/PageTransition";
 import { BrutalCard } from "@/components/ui/BrutalCard";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 import { BrutalInput } from "@/components/ui/BrutalInput";
@@ -46,7 +45,17 @@ type StudioMode = "audio" | "photo";
 type AudioSubTab = "build" | "queue" | "connect";
 type TextPos = "top" | "center" | "bottom";
 
-const WA_URL_STORAGE_KEY = "mori-wa-backend-url";
+const WA_BACKEND_URL = (process.env.NEXT_PUBLIC_WA_BACKEND_URL ?? "")
+  .trim()
+  .replace(/\/$/, "");
+
+function normalizeWaPhone(raw: string): string {
+  let digits = raw.replace(/[^0-9]/g, "");
+  if (digits.startsWith("08")) {
+    digits = "62" + digits.slice(1);
+  }
+  return digits;
+}
 
 function triggerBlobDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -103,14 +112,15 @@ export default function StickerStudioPage() {
     total: number;
   }>({ active: false, current: 0, total: 0 });
 
-  // WA Connection state (runtime URL + NEXT_PUBLIC_WA_BACKEND_URL)
-  const [waBackendUrl, setWaBackendUrl] = useState("");
+  // WA Connection state (configured via NEXT_PUBLIC_WA_BACKEND_URL)
+  const [serverReady, setServerReady] = useState(false);
   const [waPhone, setWaPhone] = useState("");
   const [waStatus, setWaStatus] = useState<"offline" | "pairing" | "active">(
     "offline"
   );
   const [waConnectedUser, setWaConnectedUser] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState<string | null>(null);
+  const [pollingPhone, setPollingPhone] = useState<string | null>(null);
 
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
@@ -125,25 +135,66 @@ export default function StickerStudioPage() {
   const [removeLightBg, setRemoveLightBg] = useState(false);
   const staticCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Load saved WA Backend URL
-  useEffect(() => {
-    const envUrl = process.env.NEXT_PUBLIC_WA_BACKEND_URL ?? "";
-    const saved =
-      typeof window !== "undefined"
-        ? localStorage.getItem(WA_URL_STORAGE_KEY) || envUrl
-        : envUrl;
-    setWaBackendUrl(saved);
-  }, []);
-
   const loadQueue = useCallback(async () => {
     const items = await db.stickerQueue.orderBy("createdAt").toArray();
     setQueue(items);
   }, []);
 
   useEffect(() => {
-    loadQueue().catch(() => {});
-  }, [loadQueue]);
+    let active = true;
+    db.stickerQueue
+      .orderBy("createdAt")
+      .toArray()
+      .then((items) => {
+        if (active) setQueue(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
+  // Check if NEXT_PUBLIC_WA_BACKEND_URL is reachable
+  useEffect(() => {
+    if (!WA_BACKEND_URL) return;
+    let active = true;
+    fetch(`${WA_BACKEND_URL}/health`, { cache: "no-store" })
+      .then((res) => {
+        if (active && res.ok) setServerReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Poll /status?phone=... every 3s while waiting for pairing confirmation
+  useEffect(() => {
+    if (!WA_BACKEND_URL || !pollingPhone || waStatus === "active") return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(
+          `${WA_BACKEND_URL}/status?phone=${encodeURIComponent(pollingPhone)}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          connected?: boolean;
+          user?: { id?: string };
+        };
+        if (data.connected) {
+          setWaStatus("active");
+          setWaConnectedUser(data.user?.id?.split(":")[0] || pollingPhone);
+          setPairingCode(null);
+          setPollingPhone(null);
+          toast.success("Terhubung ke WhatsApp ✓");
+        }
+      } catch {
+        // Ignore transient poll errors.
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [pollingPhone, waStatus]);
   // Close queue preview modal on Escape
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -372,12 +423,13 @@ export default function StickerStudioPage() {
   const handleProcessQueue = async (deliveryMode: "wa" | "local") => {
     if (queue.length === 0) return;
 
-    if (deliveryMode === "wa" && (!waBackendUrl.trim() || waStatus !== "active")) {
+    if (deliveryMode === "wa" && (!WA_BACKEND_URL || waStatus !== "active")) {
       toast.error("Hubungkan WhatsApp di tab Koneksi WA terlebih dahulu.");
       setAudioTab("connect");
       return;
     }
 
+    const normalizedPhone = normalizeWaPhone(waPhone);
     setBatchProgress({ active: true, current: 0, total: queue.length });
 
     for (let i = 0; i < queue.length; i++) {
@@ -393,6 +445,7 @@ export default function StickerStudioPage() {
         await loadQueue();
 
         const form = new FormData();
+        form.append("phoneNumber", normalizedPhone);
         if (item.videoBlob) {
           form.append("media", item.videoBlob, `sticker-${i + 1}.webm`);
         } else if (item.coverDataUrl) {
@@ -407,7 +460,7 @@ export default function StickerStudioPage() {
         form.append("audioEnd", String(item.audioEnd));
         form.append("memeText", item.memeText);
 
-        await fetch(`${waBackendUrl.replace(/\/$/, "")}/send-audio-sticker`, {
+        await fetch(`${WA_BACKEND_URL}/send-audio-sticker`, {
           method: "POST",
           body: form,
         });
@@ -446,61 +499,23 @@ export default function StickerStudioPage() {
     );
   };
 
-  const handleSaveBackendUrl = (nextUrl: string) => {
-    setWaBackendUrl(nextUrl);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(WA_URL_STORAGE_KEY, nextUrl.trim());
-    }
-  };
-
-  const handleCheckWaHealth = async () => {
-    const cleanBase = waBackendUrl.trim().replace(/\/$/, "");
-    if (!cleanBase || !/^https?:\/\/.+/i.test(cleanBase)) {
-      toast.error("Masukkan URL Server WA Backend yang valid (http/https).");
-      return;
-    }
-
-    try {
-      const res = await fetch(`${cleanBase}/health`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as {
-        connected?: boolean;
-        user?: { id?: string };
-      };
-      if (data.connected) {
-        setWaStatus("active");
-        setWaConnectedUser(data.user?.id?.split(":")[0] || "WA Aktif");
-        toast.success("Terhubung ke server WA Backend!");
-      } else {
-        setWaStatus("offline");
-        setWaConnectedUser(null);
-        toast.info("Server aktif, tetapi WhatsApp belum di-pairing.");
-      }
-    } catch {
-      setWaStatus("offline");
-      setWaConnectedUser(null);
-      toast.error("Tidak dapat menjangkau server WA Backend.");
-    }
-  };
-
   const handleRequestPairing = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanBase = waBackendUrl.trim().replace(/\/$/, "");
-    if (!cleanBase || !/^https?:\/\/.+/i.test(cleanBase)) {
-      toast.error("Masukkan URL Server WA Backend terlebih dahulu.");
+    if (!WA_BACKEND_URL) {
+      toast.error("Server WA belum dihubungkan oleh admin.");
       return;
     }
 
-    const cleanedPhone = waPhone.replace(/[^0-9]/g, "");
-    if (cleanedPhone.length < 8) {
-      toast.error("Masukkan nomor WhatsApp dengan kode negara (contoh: 62812...).");
+    const cleanedPhone = normalizeWaPhone(waPhone);
+    if (cleanedPhone.length < 9) {
+      toast.error("Masukkan nomor WhatsApp yang valid (contoh: 62812... atau 0812...).");
       return;
     }
 
     setWaStatus("pairing");
     setPairingCode(null);
     try {
-      const res = await fetch(`${cleanBase}/pair`, {
+      const res = await fetch(`${WA_BACKEND_URL}/pair`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phoneNumber: cleanedPhone }),
@@ -516,16 +531,18 @@ export default function StickerStudioPage() {
       if (data.connected) {
         setWaStatus("active");
         setWaConnectedUser(data.user?.id?.split(":")[0] || cleanedPhone);
-        toast.success("WhatsApp sudah terhubung!");
+        setPollingPhone(null);
+        toast.success("Terhubung ke WhatsApp ✓");
       } else if (data.pairingCode) {
         setPairingCode(data.pairingCode);
+        setPollingPhone(cleanedPhone);
         setWaStatus("offline");
         toast.success("Kode pairing diterima! Masukkan di WhatsApp Anda.");
       }
     } catch (err) {
       setWaStatus("offline");
       toast.error(
-        err instanceof Error ? err.message : "Gagal menghubungi WA Backend."
+        err instanceof Error ? err.message : "Gagal menghubungi server WhatsApp."
       );
     }
   };
@@ -991,32 +1008,33 @@ export default function StickerStudioPage() {
               </BrutalCard>
             ) : (
               <BrutalCard padding="lg" className="space-y-5">
-                <div className="space-y-1">
-                  <h2 className="text-lg font-bold text-[var(--text)]">
-                    Koneksi WhatsApp (Baileys Microservice)
-                  </h2>
-                  <p className="text-sm text-[var(--text-muted)]">
-                    Masukkan URL server <code className="font-mono">/wa-backend</code> (Railway, Render, Koyeb, atau ngrok/cloudflared lokal) untuk pairing dan kirim stiker langsung ke WA Anda.
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-                  <div className="flex-1">
-                    <BrutalInput
-                      label="URL Server WA Backend"
-                      placeholder="https://mori-wa.up.railway.app"
-                      value={waBackendUrl}
-                      onChange={(e) => handleSaveBackendUrl(e.target.value)}
-                    />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-[var(--text)]">
+                      Koneksi WhatsApp
+                    </h2>
+                    <p className="text-sm text-[var(--text-muted)]">
+                      Masukkan nomor WhatsApp Anda untuk menerima stiker 1:1 dan audio langsung ke chat.
+                    </p>
                   </div>
-                  <BrutalButton
-                    variant="secondary"
-                    onClick={handleCheckWaHealth}
-                    className="w-full sm:w-auto shrink-0"
-                  >
-                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                    <span>Cek Koneksi</span>
-                  </BrutalButton>
+
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs font-bold">
+                    <span
+                      className={[
+                        "w-2.5 h-2.5 rounded-full",
+                        waStatus === "active" || serverReady
+                          ? "bg-[var(--success)]"
+                          : "bg-[var(--text-muted)]",
+                      ].join(" ")}
+                    />
+                    <span>
+                      {waStatus === "active"
+                        ? "Terhubung ke WhatsApp ✓"
+                        : WA_BACKEND_URL && serverReady
+                          ? "Server WA Siap"
+                          : "Server WA Belum Dihubungkan Admin"}
+                    </span>
+                  </span>
                 </div>
 
                 <form
@@ -1025,15 +1043,23 @@ export default function StickerStudioPage() {
                 >
                   <div className="flex-1">
                     <BrutalInput
-                      label="Nomor WhatsApp (Kode Negara)"
-                      placeholder="6281234567890"
+                      label="Nomor WhatsApp (Contoh: 62812...)"
+                      placeholder="081234567890 atau 6281234567890"
                       value={waPhone}
                       onChange={(e) => setWaPhone(e.target.value)}
                     />
                   </div>
-                  <BrutalButton type="submit" className="w-full sm:w-auto shrink-0">
+                  <BrutalButton
+                    type="submit"
+                    disabled={!WA_BACKEND_URL || waStatus === "pairing"}
+                    className="w-full sm:w-auto shrink-0"
+                  >
                     <QrCode className="w-4 h-4" aria-hidden="true" />
-                    <span>Minta Kode Pairing</span>
+                    <span>
+                      {waStatus === "pairing"
+                        ? "Meminta Kode..."
+                        : "Minta Kode Pairing"}
+                    </span>
                   </BrutalButton>
                 </form>
 
@@ -1063,14 +1089,9 @@ export default function StickerStudioPage() {
                       Buka WhatsApp -&gt; Perangkat Tertaut -&gt; Tautkan Perangkat -&gt; Tautkan dengan Nomor Telepon, lalu masukkan kode di atas.
                     </p>
                   </div>
-                ) : !waBackendUrl ? (
-                  <div className="p-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs text-[var(--text-muted)] space-y-1.5">
-                    <p className="font-bold text-[var(--text)]">
-                      Belum punya URL server WA Backend?
-                    </p>
-                    <p>
-                      Deploy folder <code className="font-mono">/wa-backend</code> ke Railway/Render gratis atau jalankan lokal dengan <code className="font-mono">node index.js</code> + <code className="font-mono">cloudflared tunnel</code>. Anda tetap bisa mengunduh video stiker 1:1 &amp; WebP secara offline di tab Buat Stiker.
-                    </p>
+                ) : !WA_BACKEND_URL ? (
+                  <div className="p-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs text-[var(--text-muted)]">
+                    Fitur kirim langsung ke WhatsApp sedang menunggu konfigurasi server oleh admin. Anda tetap dapat merakit dan mengunduh video stiker 1:1 &amp; WebP secara offline di tab Buat Stiker atau Antrean.
                   </div>
                 ) : null}
               </BrutalCard>

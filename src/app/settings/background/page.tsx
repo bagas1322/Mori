@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { PageTransition } from "@/components/PageTransition";
+import { PageTransition } from "@/components/layout/PageTransition";
 import { useSettingsStore, type BgPattern } from "@/store/useSettingsStore";
 
 const BG_OPTIONS: Array<{

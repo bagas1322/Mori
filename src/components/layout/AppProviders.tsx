@@ -5,8 +5,8 @@ import { NextIntlClientProvider } from "next-intl";
 import { LayoutGroup, MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { useSettingsStore, type LocaleId } from "@/store/useSettingsStore";
-import { ThemeSync } from "@/components/ThemeSync";
-import { SakuraPetalsBg } from "@/components/SakuraPetalsBg";
+import { ThemeSync } from "@/components/layout/ThemeSync";
+import { SakuraPetalsBg } from "@/components/layout/SakuraPetalsBg";
 import { ensureLocalProfile } from "@/lib/db";
 
 import enMessages from "@/messages/en.json";

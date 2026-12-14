@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { PageTransition } from "@/components/PageTransition";
+import { PageTransition } from "@/components/layout/PageTransition";
 import { BrutalCard } from "@/components/ui/BrutalCard";
 import { useSettingsStore, type ThemeId } from "@/store/useSettingsStore";
 
