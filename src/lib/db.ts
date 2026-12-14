@@ -44,6 +44,7 @@ export interface StickerQueueItem {
   audioStart: number;
   audioEnd: number;
   memeText: string;
+  videoBlob?: Blob | null;
   status: StickerQueueStatus;
   createdAt: number;
 }
@@ -65,6 +66,11 @@ class MoriDatabase extends Dexie {
       stickerQueue: "++id, status, createdAt",
     });
     this.version(3).stores({
+      profile: "id, updatedAt",
+      history: "++id, type, platform, isFavorite, createdAt, deletedAt",
+      stickerQueue: "++id, status, createdAt",
+    });
+    this.version(4).stores({
       profile: "id, updatedAt",
       history: "++id, type, platform, isFavorite, createdAt, deletedAt",
       stickerQueue: "++id, status, createdAt",

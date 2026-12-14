@@ -6,7 +6,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   CheckCircle2,
+  Copy,
   Download,
+  Eye,
   Film,
   Image as ImageIcon,
   ListChecks,
@@ -14,12 +16,14 @@ import {
   Play,
   Plus,
   QrCode,
+  RefreshCw,
   Send,
   Smartphone,
   Trash2,
   Upload,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -36,10 +40,13 @@ import {
   updateStickerQueueItem,
   type StickerQueueItem,
 } from "@/lib/db";
+import { composeSquareAudioSticker } from "@/lib/stickerComposer";
 
 type StudioMode = "audio" | "photo";
 type AudioSubTab = "build" | "queue" | "connect";
 type TextPos = "top" | "center" | "bottom";
+
+const WA_URL_STORAGE_KEY = "mori-wa-backend-url";
 
 function triggerBlobDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -49,7 +56,7 @@ function triggerBlobDownload(blob: Blob, filename: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -68,34 +75,46 @@ export default function StickerStudioPage() {
   const [mode, setMode] = useState<StudioMode>("audio");
   const [audioTab, setAudioTab] = useState<AudioSubTab>("build");
 
-  // Audio Sticker Studio state
-  const [coverDataUrl, setCoverDataUrl] = useState<string | null>(null);
+  // Audio Sticker Studio media state (supports video OR image)
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaKind, setMediaKind] = useState<"video" | "image" | "none">("none");
+
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioDataUrl, setAudioDataUrl] = useState<string | null>(null);
   const [audioDuration, setAudioDuration] = useState<number>(0);
+
   const [videoStart, setVideoStart] = useState(0);
   const [videoEnd, setVideoEnd] = useState(5);
   const [audioStart, setAudioStart] = useState(0);
   const [audioEnd, setAudioEnd] = useState(5);
   const [memeText, setMemeText] = useState("");
+  const [isComposing, setIsComposing] = useState(false);
+
+  // Queue & Preview modal
   const [queue, setQueue] = useState<StickerQueueItem[]>([]);
+  const [previewItem, setPreviewItem] = useState<{
+    title: string;
+    videoUrl: string;
+  } | null>(null);
   const [batchProgress, setBatchProgress] = useState<{
     active: boolean;
     current: number;
     total: number;
   }>({ active: false, current: 0, total: 0 });
 
-  // WA Connection state (connects to optional NEXT_PUBLIC_WA_BACKEND_URL)
-  const waBackendUrl = process.env.NEXT_PUBLIC_WA_BACKEND_URL ?? "";
+  // WA Connection state (runtime URL + NEXT_PUBLIC_WA_BACKEND_URL)
+  const [waBackendUrl, setWaBackendUrl] = useState("");
   const [waPhone, setWaPhone] = useState("");
   const [waStatus, setWaStatus] = useState<"offline" | "pairing" | "active">(
     "offline"
   );
+  const [waConnectedUser, setWaConnectedUser] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState<string | null>(null);
 
+  const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
-  const squarePreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Static Photo & Text Sticker state
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
@@ -106,6 +125,16 @@ export default function StickerStudioPage() {
   const [removeLightBg, setRemoveLightBg] = useState(false);
   const staticCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  // Load saved WA Backend URL
+  useEffect(() => {
+    const envUrl = process.env.NEXT_PUBLIC_WA_BACKEND_URL ?? "";
+    const saved =
+      typeof window !== "undefined"
+        ? localStorage.getItem(WA_URL_STORAGE_KEY) || envUrl
+        : envUrl;
+    setWaBackendUrl(saved);
+  }, []);
+
   const loadQueue = useCallback(async () => {
     const items = await db.stickerQueue.orderBy("createdAt").toArray();
     setQueue(items);
@@ -115,58 +144,32 @@ export default function StickerStudioPage() {
     loadQueue().catch(() => {});
   }, [loadQueue]);
 
-  // Draw 1:1 preview for Audio Sticker Builder
+  // Close queue preview modal on Escape
   useEffect(() => {
-    const canvas = squarePreviewCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const size = 360;
-    canvas.width = size;
-    canvas.height = size;
-    ctx.clearRect(0, 0, size, size);
-
-    const drawMeme = () => {
-      if (!memeText.trim()) return;
-      ctx.save();
-      ctx.font = "800 34px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = "#18181B";
-      ctx.fillStyle = "#FFFFFF";
-      ctx.strokeText(memeText.toUpperCase(), size / 2, size - 24, size - 32);
-      ctx.fillText(memeText.toUpperCase(), size / 2, size - 24, size - 32);
-      ctx.restore();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && previewItem) {
+        URL.revokeObjectURL(previewItem.videoUrl);
+        setPreviewItem(null);
+      }
     };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewItem]);
 
-    if (!coverDataUrl) {
-      ctx.fillStyle = "#EDE9E0";
-      ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = "#1C1C1E";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(12, 12, size - 24, size - 24);
-      ctx.fillStyle = "#52525B";
-      ctx.font = "600 14px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("1:1 Sticker Preview", size / 2, size / 2);
-      drawMeme();
-      return;
-    }
-
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.max(size / img.width, size / img.height);
-      const w = img.width * scale;
-      const h = img.height * scale;
-      ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-      drawMeme();
+  // Keep live 1:1 video bounded between videoStart and videoEnd
+  useEffect(() => {
+    const vid = liveVideoRef.current;
+    if (!vid || mediaKind !== "video") return;
+    const onTimeUpdate = () => {
+      if (vid.currentTime >= videoEnd || vid.currentTime < videoStart) {
+        vid.currentTime = Math.max(0, videoStart);
+      }
     };
-    img.src = coverDataUrl;
-  }, [coverDataUrl, memeText]);
+    vid.addEventListener("timeupdate", onTimeUpdate);
+    return () => vid.removeEventListener("timeupdate", onTimeUpdate);
+  }, [mediaKind, videoStart, videoEnd]);
 
-  // Draw 512x512 preview for Photo & Text Sticker mode
+  // Draw 512x512 preview for Static Photo & Text Sticker mode
   useEffect(() => {
     const canvas = staticCanvasRef.current;
     if (!canvas) return;
@@ -247,66 +250,134 @@ export default function StickerStudioPage() {
       setAudioDuration(dur);
       setAudioEnd(Math.min(10, Math.max(1, Math.round(dur))));
     };
-    toast.success(`Audio loaded: ${file.name}`);
+    toast.success(`Audio dimuat: ${file.name}`);
   };
 
-  const handleCoverUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    target: "audioCover" | "staticPhoto"
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type.startsWith("video/")) {
+      const url = URL.createObjectURL(file);
+      setMediaFile(file);
+      setMediaUrl(url);
+      setMediaKind("video");
+      toast.success(`Video dimuat: ${file.name}`);
+    } else {
+      const dataUrl = await readAsDataUrl(file);
+      setMediaFile(file);
+      setMediaUrl(dataUrl);
+      setMediaKind("image");
+      toast.success(`Gambar dimuat: ${file.name}`);
+    }
+  };
+
+  const handleStaticPhotoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const dataUrl = await readAsDataUrl(file);
-    if (target === "audioCover") setCoverDataUrl(dataUrl);
-    else setPhotoSrc(dataUrl);
+    setPhotoSrc(await readAsDataUrl(file));
   };
 
-  const handlePlayTrimmedAudio = () => {
-    if (!audioDataUrl) {
-      toast.error("Upload an audio track first.");
-      return;
+  const handleCheckVideoAndAudio = () => {
+    if (liveVideoRef.current && mediaKind === "video") {
+      liveVideoRef.current.currentTime = Math.max(0, videoStart);
+      liveVideoRef.current.play().catch(() => {});
     }
-    const audio = audioPreviewRef.current;
-    if (!audio) return;
-    audio.src = audioDataUrl;
-    audio.currentTime = Math.max(0, audioStart);
-    audio.play().catch(() => {});
-
-    const clipMs = Math.max(1000, (audioEnd - audioStart) * 1000);
-    setTimeout(() => {
-      audio.pause();
-    }, clipMs);
+    if (audioDataUrl && audioPreviewRef.current) {
+      const audio = audioPreviewRef.current;
+      audio.src = audioDataUrl;
+      audio.currentTime = Math.max(0, audioStart);
+      audio.play().catch(() => {});
+      const clipMs = Math.max(1000, (audioEnd - audioStart) * 1000);
+      setTimeout(() => audio.pause(), clipMs);
+    } else if (!mediaUrl && !audioDataUrl) {
+      toast.info("Unggah video/foto atau audio terlebih dahulu.");
+    }
   };
 
   const handleAddToQueue = async () => {
-    if (!coverDataUrl && !audioDataUrl) {
-      toast.error("Add an image/video cover or audio track first.");
+    if (!mediaUrl && !audioDataUrl) {
+      toast.error("Unggah video/gambar atau audio terlebih dahulu.");
       return;
     }
 
-    const previewThumb =
-      squarePreviewCanvasRef.current?.toDataURL("image/webp", 0.85) ??
-      coverDataUrl;
+    setIsComposing(true);
+    try {
+      const composed = await composeSquareAudioSticker({
+        mediaUrl,
+        mediaKind,
+        audioUrl: audioDataUrl,
+        videoStart,
+        videoEnd,
+        audioStart,
+        audioEnd,
+        memeText,
+      });
 
-    await addStickerQueueItem({
-      title: memeText.trim() || audioFile?.name || "Audio Sticker 1:1",
-      coverDataUrl: previewThumb,
-      audioName: audioFile?.name ?? "No audio",
-      audioDataUrl,
-      videoStart,
-      videoEnd,
-      audioStart,
-      audioEnd,
-      memeText: memeText.trim(),
-    });
+      await addStickerQueueItem({
+        title: memeText.trim() || mediaFile?.name || audioFile?.name || "Stiker 1:1",
+        coverDataUrl: composed.thumbnailDataUrl,
+        audioName: audioFile?.name ?? "Tanpa audio",
+        audioDataUrl,
+        videoStart,
+        videoEnd,
+        audioStart,
+        audioEnd,
+        memeText: memeText.trim(),
+        videoBlob: composed.videoBlob,
+      });
 
-    await loadQueue();
-    toast.success("Added to Antrean (Queue).");
-    setAudioTab("queue");
+      await loadQueue();
+      toast.success("Stiker 1:1 berhasil dirakit & ditambahkan ke Antrean!");
+      setAudioTab("queue");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal merakit video stiker 1:1."
+      );
+    } finally {
+      setIsComposing(false);
+    }
+  };
+
+  const handleDownloadDirectSticker = async () => {
+    if (!mediaUrl && !audioDataUrl) {
+      toast.error("Unggah video/gambar atau audio terlebih dahulu.");
+      return;
+    }
+
+    setIsComposing(true);
+    try {
+      const composed = await composeSquareAudioSticker({
+        mediaUrl,
+        mediaKind,
+        audioUrl: audioDataUrl,
+        videoStart,
+        videoEnd,
+        audioStart,
+        audioEnd,
+        memeText,
+      });
+      const ext = composed.mimeType.includes("mp4") ? "mp4" : "webm";
+      triggerBlobDownload(composed.videoBlob, `mori-sticker-1x1-${Date.now()}.${ext}`);
+      triggerBlobDownload(composed.webpBlob, `mori-sticker-${Date.now()}.webp`);
+      toast.success("Video stiker 1:1 dan WebP berhasil diunduh.");
+    } catch {
+      toast.error("Gagal mengekspor video stiker.");
+    } finally {
+      setIsComposing(false);
+    }
   };
 
   const handleProcessQueue = async (deliveryMode: "wa" | "local") => {
     if (queue.length === 0) return;
+
+    if (deliveryMode === "wa" && (!waBackendUrl.trim() || waStatus !== "active")) {
+      toast.error("Hubungkan WhatsApp di tab Koneksi WA terlebih dahulu.");
+      setAudioTab("connect");
+      return;
+    }
+
     setBatchProgress({ active: true, current: 0, total: queue.length });
 
     for (let i = 0; i < queue.length; i++) {
@@ -317,26 +388,41 @@ export default function StickerStudioPage() {
       await updateStickerQueueItem(item.id, { status: "building" });
       await loadQueue();
 
-      await new Promise((r) => setTimeout(r, 350));
-
-      if (deliveryMode === "wa" && waStatus === "active" && waBackendUrl) {
+      if (deliveryMode === "wa") {
         await updateStickerQueueItem(item.id, { status: "sending" });
         await loadQueue();
-        await fetch(`${waBackendUrl.replace(/\/$/, "")}/send-sticker`, {
+
+        const form = new FormData();
+        if (item.videoBlob) {
+          form.append("media", item.videoBlob, `sticker-${i + 1}.webm`);
+        } else if (item.coverDataUrl) {
+          const res = await fetch(item.coverDataUrl);
+          form.append("media", await res.blob(), `sticker-${i + 1}.webp`);
+        }
+        if (item.audioDataUrl) {
+          const aRes = await fetch(item.audioDataUrl);
+          form.append("audio", await aRes.blob(), `audio-${i + 1}.mp3`);
+        }
+        form.append("audioStart", String(item.audioStart));
+        form.append("audioEnd", String(item.audioEnd));
+        form.append("memeText", item.memeText);
+
+        await fetch(`${waBackendUrl.replace(/\/$/, "")}/send-audio-sticker`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item),
-        }).catch(() => {});
-      } else if (deliveryMode === "local") {
+          body: form,
+        });
+      } else {
+        if (item.videoBlob) {
+          const ext = item.videoBlob.type.includes("mp4") ? "mp4" : "webm";
+          triggerBlobDownload(item.videoBlob, `mori-sticker-${i + 1}.${ext}`);
+        }
         if (item.coverDataUrl) {
           const res = await fetch(item.coverDataUrl);
-          const blob = await res.blob();
-          triggerBlobDownload(blob, `mori-sticker-${i + 1}.webp`);
+          triggerBlobDownload(await res.blob(), `mori-sticker-${i + 1}.webp`);
         }
         if (item.audioDataUrl) {
           const res = await fetch(item.audioDataUrl);
-          const blob = await res.blob();
-          triggerBlobDownload(blob, `mori-audio-${i + 1}.ogg`);
+          triggerBlobDownload(await res.blob(), `mori-audio-${i + 1}.mp3`);
         }
       }
 
@@ -355,45 +441,93 @@ export default function StickerStudioPage() {
     setBatchProgress({ active: false, current: 0, total: 0 });
     toast.success(
       deliveryMode === "wa"
-        ? "All queued stickers delivered to WhatsApp."
-        : "Downloaded local sticker packages."
+        ? "Semua stiker berhasil dikirim ke WhatsApp Anda!"
+        : "Paket stiker lokal berhasil diunduh."
     );
+  };
+
+  const handleSaveBackendUrl = (nextUrl: string) => {
+    setWaBackendUrl(nextUrl);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(WA_URL_STORAGE_KEY, nextUrl.trim());
+    }
+  };
+
+  const handleCheckWaHealth = async () => {
+    const cleanBase = waBackendUrl.trim().replace(/\/$/, "");
+    if (!cleanBase || !/^https?:\/\/.+/i.test(cleanBase)) {
+      toast.error("Masukkan URL Server WA Backend yang valid (http/https).");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${cleanBase}/health`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        connected?: boolean;
+        user?: { id?: string };
+      };
+      if (data.connected) {
+        setWaStatus("active");
+        setWaConnectedUser(data.user?.id?.split(":")[0] || "WA Aktif");
+        toast.success("Terhubung ke server WA Backend!");
+      } else {
+        setWaStatus("offline");
+        setWaConnectedUser(null);
+        toast.info("Server aktif, tetapi WhatsApp belum di-pairing.");
+      }
+    } catch {
+      setWaStatus("offline");
+      setWaConnectedUser(null);
+      toast.error("Tidak dapat menjangkau server WA Backend.");
+    }
   };
 
   const handleRequestPairing = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = waPhone.replace(/[^0-9]/g, "");
-    if (cleaned.length < 8) {
-      toast.error("Enter a valid WhatsApp phone number with country code.");
+    const cleanBase = waBackendUrl.trim().replace(/\/$/, "");
+    if (!cleanBase || !/^https?:\/\/.+/i.test(cleanBase)) {
+      toast.error("Masukkan URL Server WA Backend terlebih dahulu.");
+      return;
+    }
+
+    const cleanedPhone = waPhone.replace(/[^0-9]/g, "");
+    if (cleanedPhone.length < 8) {
+      toast.error("Masukkan nomor WhatsApp dengan kode negara (contoh: 62812...).");
       return;
     }
 
     setWaStatus("pairing");
-    if (waBackendUrl) {
-      try {
-        const res = await fetch(
-          `${waBackendUrl.replace(/\/$/, "")}/pair`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ phone: cleaned }),
-          }
-        );
-        const data = (await res.json()) as { code?: string };
-        setPairingCode(data.code ?? "MORI-8421");
-        setWaStatus("active");
-        toast.success("Connected to WA backend.");
-        return;
-      } catch {
-        // Fall through to offline notice
-      }
-    }
+    setPairingCode(null);
+    try {
+      const res = await fetch(`${cleanBase}/pair`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumber: cleanedPhone }),
+      });
+      const data = (await res.json()) as {
+        connected?: boolean;
+        pairingCode?: string | null;
+        user?: { id?: string };
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "Gagal meminta kode pairing.");
 
-    setPairingCode("LOCAL-DEMO");
-    setWaStatus("offline");
-    toast.info(
-      "WA backend URL not configured (NEXT_PUBLIC_WA_BACKEND_URL). Using local package download mode."
-    );
+      if (data.connected) {
+        setWaStatus("active");
+        setWaConnectedUser(data.user?.id?.split(":")[0] || cleanedPhone);
+        toast.success("WhatsApp sudah terhubung!");
+      } else if (data.pairingCode) {
+        setPairingCode(data.pairingCode);
+        setWaStatus("offline");
+        toast.success("Kode pairing diterima! Masukkan di WhatsApp Anda.");
+      }
+    } catch (err) {
+      setWaStatus("offline");
+      toast.error(
+        err instanceof Error ? err.message : "Gagal menghubungi WA Backend."
+      );
+    }
   };
 
   const handleExportStaticWebp = () => {
@@ -445,12 +579,12 @@ export default function StickerStudioPage() {
             {waStatus === "active" ? (
               <>
                 <Wifi className="w-3.5 h-3.5 text-[var(--success)]" />
-                <span>WA Aktif</span>
+                <span>Terhubung ke WA: +{waConnectedUser}</span>
               </>
             ) : (
               <>
                 <WifiOff className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                <span>Mode Offline / Unduh Lokal</span>
+                <span>Mode Lokal (Offline Ready)</span>
               </>
             )}
           </span>
@@ -502,7 +636,6 @@ export default function StickerStudioPage() {
 
         {mode === "audio" ? (
           <div className="space-y-5">
-            {/* Audio Studio 3 Sub-Tabs */}
             <div className="flex flex-wrap gap-2">
               {(
                 [
@@ -548,21 +681,21 @@ export default function StickerStudioPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="brutal-btn inline-flex items-center justify-center gap-2 px-4 bg-[var(--surface-muted)] text-[var(--text)] text-sm font-semibold cursor-pointer">
                       <Upload className="w-4 h-4" aria-hidden="true" />
-                      <span>
-                        {coverDataUrl ? "Cover Loaded" : "Upload Cover / Video"}
+                      <span className="truncate">
+                        {mediaFile ? mediaFile.name : "Upload Video / Foto"}
                       </span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="video/*,image/*"
                         className="sr-only"
-                        onChange={(e) => handleCoverUpload(e, "audioCover")}
+                        onChange={handleMediaUpload}
                       />
                     </label>
 
                     <label className="brutal-btn inline-flex items-center justify-center gap-2 px-4 bg-[var(--surface-muted)] text-[var(--text)] text-sm font-semibold cursor-pointer">
                       <Music className="w-4 h-4" aria-hidden="true" />
                       <span className="truncate">
-                        {audioFile ? audioFile.name : "Upload Audio Track"}
+                        {audioFile ? audioFile.name : "Upload Track Audio"}
                       </span>
                       <input
                         ref={audioInputRef}
@@ -590,7 +723,7 @@ export default function StickerStudioPage() {
                     </div>
                   ) : null}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <BrutalInput
                       label="Mulai Video (s)"
                       type="number"
@@ -632,34 +765,85 @@ export default function StickerStudioPage() {
                     placeholder="Contoh: MANTAP"
                   />
 
-                  <div className="flex flex-wrap gap-2.5 pt-2">
+                  <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-2">
                     <BrutalButton
                       variant="secondary"
-                      onClick={handlePlayTrimmedAudio}
+                      onClick={handleCheckVideoAndAudio}
+                      className="w-full sm:w-auto"
                     >
                       <Play className="w-4 h-4" aria-hidden="true" />
-                      <span>Putar Audio</span>
+                      <span>Cek Video + Audio</span>
                     </BrutalButton>
 
-                    <BrutalButton onClick={handleAddToQueue}>
+                    <BrutalButton
+                      disabled={isComposing}
+                      onClick={handleAddToQueue}
+                      className="w-full sm:w-auto"
+                    >
                       <Plus className="w-4 h-4" aria-hidden="true" />
-                      <span>Tambah ke Antrean</span>
+                      <span>
+                        {isComposing ? "Merakit 1:1..." : "Tambah ke Antrean"}
+                      </span>
+                    </BrutalButton>
+
+                    <BrutalButton
+                      variant="secondary"
+                      disabled={isComposing}
+                      onClick={handleDownloadDirectSticker}
+                      className="w-full sm:w-auto"
+                    >
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <span>Unduh Video Stiker</span>
                     </BrutalButton>
                   </div>
                 </BrutalCard>
 
+                {/* Live 1:1 Square Cropped Preview */}
                 <BrutalCard
                   padding="lg"
                   className="lg:col-span-5 flex flex-col items-center justify-center gap-3"
                 >
-                  <div className="w-full max-w-[280px] aspect-square rounded-[12px] border-2 border-[var(--border)] bg-[var(--surface-muted)] overflow-hidden p-2">
-                    <canvas
-                      ref={squarePreviewCanvasRef}
-                      className="w-full h-full object-contain"
-                    />
+                  <div className="relative w-full aspect-square max-w-[320px] mx-auto rounded-[12px] border-2 border-[var(--border)] bg-black overflow-hidden">
+                    {mediaKind === "video" && mediaUrl ? (
+                      <video
+                        ref={liveVideoRef}
+                        src={mediaUrl}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="w-full h-full object-cover block"
+                      />
+                    ) : mediaKind === "image" && mediaUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={mediaUrl}
+                        alt="1:1 Sticker Preview"
+                        className="w-full h-full object-cover block"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-muted)]">
+                        Preview 1:1 (512x512)
+                      </div>
+                    )}
+
+                    {memeText.trim() ? (
+                      <div className="absolute inset-x-3 bottom-3 text-center pointer-events-none">
+                        <span
+                          className="text-2xl font-black uppercase tracking-wide text-white"
+                          style={{
+                            textShadow:
+                              "-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000",
+                          }}
+                        >
+                          {memeText}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                   <p className="text-xs font-mono text-[var(--text-muted)]">
-                    Cek Video + Audio · 1:1 ({Math.max(1, videoEnd - videoStart)}s)
+                    Live 1:1 Crop ·{" "}
+                    {Math.min(10, Math.max(1, audioEnd - audioStart))}s Audio
                   </p>
                 </BrutalCard>
               </div>
@@ -730,6 +914,26 @@ export default function StickerStudioPage() {
                             <span className="px-2.5 py-1 rounded-full border-2 border-[var(--border)] bg-[var(--surface)] text-xs font-bold">
                               {STATUS_LABEL[item.status]}
                             </span>
+
+                            {item.videoBlob ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewItem({
+                                    title: item.title,
+                                    videoUrl: URL.createObjectURL(
+                                      item.videoBlob!
+                                    ),
+                                  })
+                                }
+                                aria-label="Preview stiker"
+                                className="min-h-[44px] px-3 rounded-lg border-2 border-[var(--border)] bg-[var(--surface)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--accent)] hover:text-[var(--on-accent)]"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Preview</span>
+                              </button>
+                            ) : null}
+
                             <button
                               type="button"
                               onClick={async () => {
@@ -751,10 +955,11 @@ export default function StickerStudioPage() {
                 )}
 
                 {queue.length > 0 ? (
-                  <div className="flex flex-wrap gap-3 pt-2">
+                  <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2">
                     <BrutalButton
                       disabled={batchProgress.active}
                       onClick={() => handleProcessQueue("wa")}
+                      className="w-full sm:w-auto"
                     >
                       <Send className="w-4 h-4" aria-hidden="true" />
                       <span>Kirim Semua ke WA Saya</span>
@@ -763,6 +968,7 @@ export default function StickerStudioPage() {
                       variant="secondary"
                       disabled={batchProgress.active}
                       onClick={() => handleProcessQueue("local")}
+                      className="w-full sm:w-auto"
                     >
                       <Download className="w-4 h-4" aria-hidden="true" />
                       <span>Unduh Paket Lokal</span>
@@ -775,6 +981,7 @@ export default function StickerStudioPage() {
                         await loadQueue();
                         toast.success("Antrean dikosongkan.");
                       }}
+                      className="w-full sm:w-auto"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                       <span>Kosongkan Antrean</span>
@@ -783,16 +990,33 @@ export default function StickerStudioPage() {
                 ) : null}
               </BrutalCard>
             ) : (
-              <BrutalCard padding="lg" className="space-y-4">
+              <BrutalCard padding="lg" className="space-y-5">
                 <div className="space-y-1">
                   <h2 className="text-lg font-bold text-[var(--text)]">
-                    Koneksi WhatsApp (E2EE Microservice)
+                    Koneksi WhatsApp (Baileys Microservice)
                   </h2>
                   <p className="text-sm text-[var(--text-muted)]">
-                    Hubungkan ke layanan Node.js Baileys opsional melalui{" "}
-                    <code className="font-mono">NEXT_PUBLIC_WA_BACKEND_URL</code>{" "}
-                    untuk mengirim stiker suara 1:1 langsung ke akun WA Anda.
+                    Masukkan URL server <code className="font-mono">/wa-backend</code> (Railway, Render, Koyeb, atau ngrok/cloudflared lokal) untuk pairing dan kirim stiker langsung ke WA Anda.
                   </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                  <div className="flex-1">
+                    <BrutalInput
+                      label="URL Server WA Backend"
+                      placeholder="https://mori-wa.up.railway.app"
+                      value={waBackendUrl}
+                      onChange={(e) => handleSaveBackendUrl(e.target.value)}
+                    />
+                  </div>
+                  <BrutalButton
+                    variant="secondary"
+                    onClick={handleCheckWaHealth}
+                    className="w-full sm:w-auto shrink-0"
+                  >
+                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                    <span>Cek Koneksi</span>
+                  </BrutalButton>
                 </div>
 
                 <form
@@ -807,18 +1031,46 @@ export default function StickerStudioPage() {
                       onChange={(e) => setWaPhone(e.target.value)}
                     />
                   </div>
-                  <BrutalButton type="submit">
+                  <BrutalButton type="submit" className="w-full sm:w-auto shrink-0">
                     <QrCode className="w-4 h-4" aria-hidden="true" />
                     <span>Minta Kode Pairing</span>
                   </BrutalButton>
                 </form>
 
                 {pairingCode ? (
-                  <div className="p-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface-muted)] flex items-center justify-between">
-                    <span className="text-sm font-semibold">Pairing Code:</span>
-                    <span className="text-lg font-mono font-bold tracking-widest">
-                      {pairingCode}
-                    </span>
+                  <div className="p-4 rounded-[12px] border-2 border-[var(--border)] bg-[var(--surface-muted)] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold">
+                        Kode Pairing WhatsApp:
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl font-mono font-bold tracking-widest px-3 py-1 rounded-lg border-2 border-[var(--border)] bg-[var(--surface)]">
+                          {pairingCode}
+                        </span>
+                        <BrutalButton
+                          size="sm"
+                          variant="secondary"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(pairingCode);
+                            toast.success("Kode pairing disalin!");
+                          }}
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </BrutalButton>
+                      </div>
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Buka WhatsApp -&gt; Perangkat Tertaut -&gt; Tautkan Perangkat -&gt; Tautkan dengan Nomor Telepon, lalu masukkan kode di atas.
+                    </p>
+                  </div>
+                ) : !waBackendUrl ? (
+                  <div className="p-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs text-[var(--text-muted)] space-y-1.5">
+                    <p className="font-bold text-[var(--text)]">
+                      Belum punya URL server WA Backend?
+                    </p>
+                    <p>
+                      Deploy folder <code className="font-mono">/wa-backend</code> ke Railway/Render gratis atau jalankan lokal dengan <code className="font-mono">node index.js</code> + <code className="font-mono">cloudflared tunnel</code>. Anda tetap bisa mengunduh video stiker 1:1 &amp; WebP secara offline di tab Buat Stiker.
+                    </p>
                   </div>
                 ) : null}
               </BrutalCard>
@@ -834,7 +1086,7 @@ export default function StickerStudioPage() {
                   type="file"
                   accept="image/*"
                   className="sr-only"
-                  onChange={(e) => handleCoverUpload(e, "staticPhoto")}
+                  onChange={handleStaticPhotoUpload}
                 />
               </label>
 
@@ -922,6 +1174,52 @@ export default function StickerStudioPage() {
             </BrutalCard>
           </div>
         )}
+
+        {/* Queue Preview Modal */}
+        {previewItem ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewItem.title}
+            className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+            onClick={() => {
+              URL.revokeObjectURL(previewItem.videoUrl);
+              setPreviewItem(null);
+            }}
+          >
+            <div
+              className="brutal-card p-4 w-full max-w-sm space-y-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-sm truncate">
+                  {previewItem.title}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    URL.revokeObjectURL(previewItem.videoUrl);
+                    setPreviewItem(null);
+                  }}
+                  aria-label="Tutup preview"
+                  className="min-h-[40px] min-w-[40px] rounded-lg border-2 border-[var(--border)] bg-[var(--surface-muted)] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="w-full aspect-square rounded-lg border-2 border-[var(--border)] bg-black overflow-hidden">
+                <video
+                  src={previewItem.videoUrl}
+                  controls
+                  autoPlay
+                  loop
+                  playsInline
+                  className="w-full h-full object-contain block"
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </PageTransition>
   );
