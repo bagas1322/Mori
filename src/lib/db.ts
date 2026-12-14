@@ -33,6 +33,27 @@ class MoriDatabase extends Dexie {
       profile: "id, updatedAt",
       history: "++id, type, platform, isFavorite, createdAt, deletedAt",
     });
+    this.version(5)
+      .stores({
+        profile: "id, updatedAt",
+        history:
+          "++id, type, platform, mediaKind, formatLabel, isFavorite, createdAt, deletedAt",
+      })
+      .upgrade((tx) => {
+        return tx
+          .table("history")
+          .toCollection()
+          .modify((item: HistoryItem) => {
+            if (!item.mediaKind) {
+              item.mediaKind = item.mediaType === "video" ? "video" : "image";
+            }
+            if (!item.formatLabel) {
+              if (item.mediaType === "video") item.formatLabel = "MP4";
+              else if (item.mediaType === "audio") item.formatLabel = "MP3";
+              else item.formatLabel = "PNG";
+            }
+          });
+      });
   }
 }
 

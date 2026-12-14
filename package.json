@@ -11,6 +11,8 @@
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
+    "axios": "^1.22.0",
+    "cheerio": "^1.2.0",
     "dexie": "^4.4.7",
     "framer-motion": "^15.0.2",
     "html-to-image": "^1.11.13",

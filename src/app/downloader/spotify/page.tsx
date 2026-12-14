@@ -18,7 +18,99 @@ import { BrutalCard } from "@/components/ui/BrutalCard";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 import { BrutalInput } from "@/components/ui/BrutalInput";
 import { addHistoryItem } from "@/lib/db";
+import { fetchMediaAsBlob, toProxiedPreviewUrl } from "@/lib/mediaCover";
+import { useStopMediaOnLeave } from "@/lib/useStopMediaOnLeave";
 import type { SpotifyTrackMetadata } from "@/app/api/spotify/route";
+
+async function resolveAudioFromBrowser(
+  searchQuery: string,
+  spotifyUrl: string
+): Promise<string | null> {
+  const pipedBases = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.adminforge.de",
+  ];
+
+  const racers: Array<Promise<string>> = [
+    ...pipedBases.map(async (base): Promise<string> => {
+      const sRes = await fetch(
+        `${base}/search?q=${encodeURIComponent(searchQuery)}&filter=music_songs`,
+        { signal: AbortSignal.timeout(5500) }
+      );
+      if (!sRes.ok) throw new Error("Piped search failed");
+      const sJson = (await sRes.json()) as {
+        items?: Array<{ url?: string; duration?: number }>;
+      };
+      const hit = (sJson.items ?? []).find(
+        (it) => Boolean(it.url) && (it.duration ?? 0) >= 55
+      );
+      const vid =
+        hit?.url?.match(/v=([a-zA-Z0-9_-]+)/)?.[1] ?? hit?.url?.split("/").pop();
+      if (!vid) throw new Error("No videoId");
+
+      const stRes = await fetch(`${base}/streams/${vid}`, {
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!stRes.ok) throw new Error("Piped stream failed");
+      const stJson = (await stRes.json()) as {
+        audioStreams?: Array<{ url?: string; mimeType?: string; bitrate?: number }>;
+      };
+      const audios = (stJson.audioStreams ?? [])
+        .filter((a) => Boolean(a.url))
+        .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
+      const best = audios.find((a) => a.mimeType?.includes("mp4")) ?? audios[0];
+      if (!best?.url) throw new Error("No audio stream");
+      return best.url;
+    }),
+    (async (): Promise<string> => {
+      const instRes = await fetch(
+        "https://instances.cobalt.best/api/instances.json",
+        { signal: AbortSignal.timeout(4000) }
+      );
+      if (!instRes.ok) throw new Error("Cobalt directory failed");
+      const list = (await instRes.json()) as Array<{
+        api?: string;
+        api_online?: boolean;
+        auth?: boolean;
+        services?: Record<string, boolean>;
+      }>;
+      const healthy = list
+        .filter((i) => i.api_online && i.auth === false && i.services?.spotify && i.api)
+        .slice(0, 3);
+      if (healthy.length === 0) throw new Error("No healthy Cobalt");
+      return Promise.any(
+        healthy.map(async (inst): Promise<string> => {
+          const url = inst.api!.startsWith("http") ? inst.api! : `https://${inst.api}/`;
+          const r = await fetch(url, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              url: spotifyUrl,
+              downloadMode: "audio",
+              audioFormat: "mp3",
+            }),
+            signal: AbortSignal.timeout(5500),
+          });
+          if (!r.ok) throw new Error("Cobalt failed");
+          const j = (await r.json()) as { status?: string; url?: string };
+          if ((j.status === "tunnel" || j.status === "redirect") && j.url) {
+            return j.url;
+          }
+          throw new Error("Empty Cobalt");
+        })
+      );
+    })(),
+  ];
+
+  try {
+    return await Promise.any(racers);
+  } catch {
+    return null;
+  }
+}
 
 export default function SpotifyDownloaderPage() {
   const t = useTranslations("downloader");
@@ -32,6 +124,8 @@ export default function SpotifyDownloaderPage() {
   const [track, setTrack] = useState<SpotifyTrackMetadata | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const altRetriedRef = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  useStopMediaOnLeave(audioRef);
 
   useEffect(() => {
     return () => {
@@ -88,12 +182,42 @@ export default function SpotifyDownloaderPage() {
       }
 
       if (timerRef.current) clearInterval(timerRef.current);
+      if (data.streamUrl) {
+        setProgress(100);
+        setStepLabel(t("steps.ready"));
+        setUrlError(undefined);
+        setTrack(data);
+        return;
+      }
+
+      // Client-Side Residential IP Fallback (runs on user's unblocked IP)
+      setTrack(data);
+      setProgress(75);
+      setStepLabel("Mencari & menyiapkan file MP3...");
+      const browserAudioUrl = await resolveAudioFromBrowser(
+        data.fallbackSearchQuery || `${data.artists} - ${data.title} official audio`,
+        data.sourceUrl
+      );
+
+      if (browserAudioUrl) {
+        const safeName = `${data.artists} - ${data.title}.mp3`.replace(
+          /[^a-zA-Z0-9._\s-]/g,
+          "_"
+        );
+        setTrack({
+          ...data,
+          streamUrl: `/api/proxy-download?url=${encodeURIComponent(
+            browserAudioUrl
+          )}&download=0`,
+          downloadMp3Url: `/api/proxy-download?url=${encodeURIComponent(
+            browserAudioUrl
+          )}&filename=${encodeURIComponent(safeName)}&download=1`,
+          audioSource: "Direct MP3",
+          audioError: null,
+        });
+      }
       setProgress(100);
       setStepLabel(t("steps.ready"));
-      if (data.streamUrl) {
-        setUrlError(undefined);
-      }
-      setTrack(data);
     } catch (err) {
       if (timerRef.current) clearInterval(timerRef.current);
       setProgress(0);
@@ -139,7 +263,7 @@ export default function SpotifyDownloaderPage() {
     }
 
     setIsDownloadingMp3(true);
-    const safeName = `${track.artists} - ${track.title}.m4a`.replace(
+    const safeName = `${track.artists} - ${track.title}.mp3`.replace(
       /[^a-zA-Z0-9._\s-]/g,
       "_"
     );
@@ -170,13 +294,22 @@ export default function SpotifyDownloaderPage() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
 
+      const coverBlob = track.coverUrl
+        ? await fetchMediaAsBlob(track.coverUrl)
+        : null;
+
       await addHistoryItem({
         type: "downloader",
         platform: "spotify",
         title: `${track.artists} - ${track.title}`,
         sourceUrl: track.sourceUrl,
         thumbnailDataUrl: track.coverUrl,
+        proxiedCoverUrl: toProxiedPreviewUrl(track.coverUrl),
+        coverBlob,
+        mediaBlob: audioBlob,
         mediaType: "audio",
+        mediaKind: "image",
+        formatLabel: "MP3",
         aspectRatio: 1,
         audioBlob,
         meta: {
@@ -304,6 +437,7 @@ export default function SpotifyDownloaderPage() {
 
                 {track.streamUrl ? (
                   <audio
+                    ref={audioRef}
                     src={track.streamUrl}
                     controls
                     preload="metadata"
@@ -315,36 +449,24 @@ export default function SpotifyDownloaderPage() {
                     }}
                     className="w-full mt-2"
                   />
+                ) : isFetching ? (
+                  <div className="p-3 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text)]">
+                    Mencari &amp; menyiapkan file MP3...
+                  </div>
                 ) : (
-                  <div className="p-3 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface-muted)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text)]">
-                    <span>
-                      {track.audioError ||
-                        "Stream audio penuh belum ditemukan pada percobaan ini."}
-                    </span>
+                  <div className="pt-1">
                     <BrutalButton
                       size="sm"
                       variant="secondary"
-                      disabled={isFetching}
-                      onClick={() => runFetchTrack(track.sourceUrl)}
+                      onClick={() => runFetchTrack(track.sourceUrl, true)}
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Coba Server Audio Lain</span>
+                      <span>Muat Ulang Audio</span>
                     </BrutalButton>
                   </div>
                 )}
 
                 <div className="flex flex-col sm:flex-row flex-wrap justify-center sm:justify-start gap-3 pt-2">
-                  {track.coverUrl ? (
-                    <BrutalButton
-                      variant="secondary"
-                      onClick={handleDownloadCover}
-                      className="w-full sm:w-auto"
-                    >
-                      <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                      <span>DOWNLOAD COVER [HD]</span>
-                    </BrutalButton>
-                  ) : null}
-
                   {track.downloadMp3Url ? (
                     <BrutalButton
                       disabled={isDownloadingMp3}
@@ -354,9 +476,20 @@ export default function SpotifyDownloaderPage() {
                       <Music className="w-4 h-4" aria-hidden="true" />
                       <span>
                         {isDownloadingMp3
-                          ? "Mengunduh Lagu Penuh..."
-                          : "DOWNLOAD AUDIO"}
+                          ? "Mengunduh MP3..."
+                          : "DOWNLOAD MP3"}
                       </span>
+                    </BrutalButton>
+                  ) : null}
+
+                  {track.coverUrl ? (
+                    <BrutalButton
+                      variant="secondary"
+                      onClick={handleDownloadCover}
+                      className="w-full sm:w-auto"
+                    >
+                      <ImageIcon className="w-4 h-4" aria-hidden="true" />
+                      <span>DOWNLOAD COVER [HD]</span>
                     </BrutalButton>
                   ) : null}
                 </div>

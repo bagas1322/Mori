@@ -80,7 +80,7 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <FloatingDock />
           </Suspense>
-          <main className="w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 md:pt-24 pb-28 md:pb-12 flex-1">
+          <main className="w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-6 md:pt-28 pb-28 md:pb-12 flex-1">
             {children}
           </main>
         </AppProviders>

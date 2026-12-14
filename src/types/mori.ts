@@ -1,6 +1,7 @@
 export type PlatformId = "tiktok" | "instagram" | "x" | "youtube" | "spotify";
 export type HistoryType = "downloader" | "preset" | "qr";
 export type MediaKind = "video" | "image" | "audio" | "preset" | "qr";
+export type FormatLabel = "MP4" | "PNG" | "JPG" | "MP3";
 
 export interface MediaItem {
   index: number;
@@ -30,6 +31,11 @@ export interface HistoryItem {
   sourceUrl: string;
   thumbnailDataUrl?: string | null;
   mediaType: MediaKind;
+  mediaKind?: "video" | "image";
+  formatLabel?: FormatLabel;
+  coverBlob?: Blob | null;
+  mediaBlob?: Blob | null;
+  proxiedCoverUrl?: string | null;
   aspectRatio?: number;
   audioBlob?: Blob | null;
   meta?: Record<string, string>;

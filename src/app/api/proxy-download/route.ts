@@ -13,6 +13,10 @@ function getUpstreamHeaders(targetUrl: string): Record<string, string> {
     referer = "https://www.jiosaavn.com/";
   } else if (host.includes("scdn.co")) {
     referer = "https://open.spotify.com/";
+  } else if (host.includes("cdninstagram.com") || host.includes("fbcdn.net")) {
+    referer = "https://www.instagram.com/";
+  } else if (host.includes("mangadex.org") || host.includes("mangadex.network")) {
+    referer = "https://mangadex.org/";
   }
 
   return {
@@ -26,7 +30,6 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const targetUrl = searchParams.get("url");
   const rawFilename = searchParams.get("filename") || `mori-media-${Date.now()}`;
-  const isStreamOnly = searchParams.get("stream") === "1";
   const forceDownload = searchParams.get("download") === "1";
 
   if (!targetUrl || !/^https?:\/\/.+/i.test(targetUrl)) {
@@ -47,6 +50,7 @@ export async function GET(req: NextRequest) {
 
     const upstream = await fetch(targetUrl, {
       headers: upstreamHeaders,
+      redirect: "follow",
       cache: "no-store",
     });
 
@@ -57,18 +61,30 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const contentType =
+    const rawCt =
       upstream.headers.get("content-type") || "application/octet-stream";
+    const contentType =
+      rawCt === "application/octet-stream" &&
+      safeFilename.toLowerCase().endsWith(".mp3")
+        ? "audio/mpeg"
+        : rawCt;
 
     const headers = new Headers();
     headers.set("Content-Type", contentType);
     headers.set("Accept-Ranges", "bytes");
+    headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+    headers.set("Access-Control-Allow-Origin", "*");
 
-    if (forceDownload || !isStreamOnly) {
+    if (forceDownload) {
       headers.set(
         "Content-Disposition",
         `attachment; filename="${safeFilename}"`
       );
+    } else if (
+      targetUrl.includes("mangadex.org") ||
+      targetUrl.includes("mangadex.network")
+    ) {
+      headers.set("Cache-Control", "public, max-age=86400");
     }
 
     const contentLength = upstream.headers.get("content-length");

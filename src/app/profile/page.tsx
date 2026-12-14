@@ -16,6 +16,7 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { BrutalCard } from "@/components/ui/BrutalCard";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 import { BrutalInput } from "@/components/ui/BrutalInput";
+import { MediaArchiveCard } from "@/components/ui/MediaArchiveCard";
 import {
   db,
   emptyTrash,
@@ -383,6 +384,9 @@ export default function ProfilePage() {
                   exit={{ opacity: 0, scale: 0.94 }}
                   className="break-inside-avoid"
                 >
+                  {activeTab !== "trash" ? (
+                    <MediaArchiveCard item={item} onDelete={handleSoftDelete} />
+                  ) : (
                   <BrutalCard padding="none" className="overflow-hidden">
                     {item.thumbnailDataUrl ? (
                       <div
@@ -474,6 +478,7 @@ export default function ProfilePage() {
                       </div>
                     </div>
                   </BrutalCard>
+                  )}
                 </motion.div>
               ))}
             </AnimatePresence>

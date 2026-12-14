@@ -7,6 +7,9 @@ import {
   Download,
   Link2,
   QrCode,
+  BookOpen,
+  Tv,
+  Film,
   ArrowUpRight,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -41,6 +44,27 @@ export default function HomePage() {
       title: t("cards.qr.title"),
       desc: t("cards.qr.desc"),
     },
+    {
+      id: "manga",
+      route: "/tools/manga",
+      icon: BookOpen,
+      title: "Komik & Manga",
+      desc: "Cari komik populer, jelajahi daftar chapter ID & EN, dan baca langsung di dalam Mori.",
+    },
+    {
+      id: "anime",
+      route: "/tools/anime",
+      icon: Tv,
+      title: "Anime Explorer",
+      desc: "Temukan anime musiman, sinopsis lengkap, seiyuu utama, dan tonton trailer resminya.",
+    },
+    {
+      id: "movies",
+      route: "/tools/movies",
+      icon: Film,
+      title: "Film & Bioskop",
+      desc: "Cari film favorit, lihat sutradara dan sinopsis, lengkap dengan pemutar trailer YouTube.",
+    },
   ];
 
   return (
@@ -63,7 +87,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {featureCards.map((card) => {
               const Icon = card.icon;
               return (

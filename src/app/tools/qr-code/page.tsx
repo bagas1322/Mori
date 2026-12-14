@@ -125,7 +125,11 @@ export default function QrCodeGeneratorPage() {
         title: `QR: ${url.replace(/^https?:\/\//, "").slice(0, 32)}`,
         sourceUrl: url,
         thumbnailDataUrl: thumb,
+        coverBlob: rawData instanceof Blob ? rawData : null,
+        mediaBlob: rawData instanceof Blob ? rawData : null,
         mediaType: "qr",
+        mediaKind: "image",
+        formatLabel: "PNG",
         aspectRatio: 1,
       });
     } catch {
