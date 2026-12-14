@@ -31,6 +31,7 @@ export default function SpotifyDownloaderPage() {
   const [stepLabel, setStepLabel] = useState("");
   const [track, setTrack] = useState<SpotifyTrackMetadata | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const altRetriedRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -50,7 +51,7 @@ export default function SpotifyDownloaderPage() {
     }
   };
 
-  const runFetchTrack = async (targetUrl: string) => {
+  const runFetchTrack = async (targetUrl: string, preferAlt = false) => {
     const cleaned = targetUrl.trim();
     if (!cleaned || !/^https?:\/\/.+/i.test(cleaned)) {
       setUrlError("Masukkan tautan Spotify yang valid.");
@@ -76,7 +77,7 @@ export default function SpotifyDownloaderPage() {
       const res = await fetch("/api/spotify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: cleaned }),
+        body: JSON.stringify({ url: cleaned, preferAlt }),
       });
 
       const data = (await res.json()) as SpotifyTrackMetadata & {
@@ -89,6 +90,9 @@ export default function SpotifyDownloaderPage() {
       if (timerRef.current) clearInterval(timerRef.current);
       setProgress(100);
       setStepLabel(t("steps.ready"));
+      if (data.streamUrl) {
+        setUrlError(undefined);
+      }
       setTrack(data);
     } catch (err) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -104,8 +108,9 @@ export default function SpotifyDownloaderPage() {
 
   const handleFetchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    altRetriedRef.current = false;
     setTrack(null);
-    await runFetchTrack(url);
+    await runFetchTrack(url, false);
   };
 
   const handleDownloadCover = async () => {
@@ -147,6 +152,12 @@ export default function SpotifyDownloaderPage() {
 
       const audioBlob = await res.blob();
       if (audioBlob.size <= 10000) {
+        if (!altRetriedRef.current) {
+          altRetriedRef.current = true;
+          toast.info("Mencoba server audio cadangan...");
+          await runFetchTrack(track.sourceUrl, true);
+          return;
+        }
         throw new Error("File audio kosong atau terblokir oleh server.");
       }
 
@@ -296,6 +307,12 @@ export default function SpotifyDownloaderPage() {
                     src={track.streamUrl}
                     controls
                     preload="metadata"
+                    onError={() => {
+                      if (!altRetriedRef.current && track.sourceUrl) {
+                        altRetriedRef.current = true;
+                        runFetchTrack(track.sourceUrl, true);
+                      }
+                    }}
                     className="w-full mt-2"
                   />
                 ) : (
