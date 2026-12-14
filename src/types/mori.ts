@@ -1,7 +1,6 @@
 export type PlatformId = "tiktok" | "instagram" | "x" | "youtube" | "spotify";
-export type HistoryType = "downloader" | "preset" | "sticker" | "qr";
+export type HistoryType = "downloader" | "preset" | "qr";
 export type MediaKind = "video" | "image" | "audio" | "preset" | "qr";
-export type StickerQueueStatus = "ready" | "building" | "sending" | "sent";
 
 export interface MediaItem {
   index: number;
@@ -37,20 +36,4 @@ export interface HistoryItem {
   isFavorite: boolean;
   createdAt: number;
   deletedAt: number | null;
-}
-
-export interface StickerQueueItem {
-  id?: number;
-  title: string;
-  coverDataUrl: string | null;
-  audioName: string;
-  audioDataUrl: string | null;
-  videoStart: number;
-  videoEnd: number;
-  audioStart: number;
-  audioEnd: number;
-  memeText: string;
-  videoBlob?: Blob | null;
-  status: StickerQueueStatus;
-  createdAt: number;
 }

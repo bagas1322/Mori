@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "الرئيسية", "history": "السجل", "profile": "الملف", "settings": "الإعدادات" },
+  "nav": {
+    "home": "الرئيسية",
+    "history": "السجل",
+    "profile": "الملف",
+    "settings": "الإعدادات"
+  },
   "home": {
     "badge": "مساحة إبداعية محلية",
     "heroTitle": "مساحة عمل Mori",
@@ -22,10 +27,18 @@
     "hubSubtitle": "اختر أداة لفتح مساحتها الكاملة.",
     "openTool": "فتح",
     "cards": {
-      "downloader": { "title": "محمل المنصات المتعددة", "desc": "حمل الفيديو والصور والصوت من TikTok و Instagram و X و YouTube." },
-      "alightMotion": { "title": "قوالب Alight Motion", "desc": "استخرج روابط 5MB و XML تلقائيا من النصوص والتعليقات." },
-      "stickers": { "title": "استوديو ملصقات واتساب", "desc": "اصنع ملصقات صوتية 1:1 مع قائمة انتظار وملصقات صور ونصوص." },
-      "qr": { "title": "مولد رموز QR", "desc": "حول روابط حساباتك إلى رموز QR مخصصة بالألوان والشعار." }
+      "downloader": {
+        "title": "محمل المنصات المتعددة",
+        "desc": "حمل الفيديو والصور والصوت من TikTok و Instagram و X و YouTube."
+      },
+      "alightMotion": {
+        "title": "قوالب Alight Motion",
+        "desc": "استخرج روابط 5MB و XML تلقائيا من النصوص والتعليقات."
+      },
+      "qr": {
+        "title": "مولد رموز QR",
+        "desc": "حول روابط حساباتك إلى رموز QR مخصصة بالألوان والشعار."
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "لصق",
     "fetchBtn": "جلب الوسائط",
     "fetching": "جار الجلب...",
-    "steps": { "validating": "التحقق من الرابط", "fetching": "جلب البيانات", "preparing": "تحضير المعاينة", "ready": "جاهز للتنزيل" },
+    "steps": {
+      "validating": "التحقق من الرابط",
+      "fetching": "جلب البيانات",
+      "preparing": "تحضير المعاينة",
+      "ready": "جاهز للتنزيل"
+    },
     "detectedRatio": "النسبة المكتشفة",
     "downloadVideo": "تنزيل فيديو (MP4)",
     "downloadImage": "تنزيل صورة",
@@ -60,23 +78,6 @@
     "copyLink": "نسخ",
     "openLink": "فتح",
     "copiedToast": "تم النسخ والحفظ في السجل"
-  },
-  "stickers": {
-    "title": "استوديو ملصقات واتساب",
-    "subtitle": "اصنع ملصقات صوتية 1:1 أو ملصقات WebP 512x512 محليا.",
-    "modeAudio": "ملصق صوتي WA",
-    "modePhoto": "ملصق صورة ونص",
-    "tabBuild": "إنشاء ملصق",
-    "tabQueue": "قائمة الانتظار",
-    "tabConnect": "ربط واتساب",
-    "uploadPhoto": "رفع صورة",
-    "textOverlay": "نص الملصق",
-    "textColor": "لون النص",
-    "outlineColor": "لون الحدود",
-    "textPosition": "الموضع",
-    "removeBg": "إزالة الخلفية الفاتحة",
-    "exportWebp": "تصدير WebP 512x512",
-    "processing": "جار المعالجة..."
   },
   "qr": {
     "title": "مولد رموز QR",
@@ -111,7 +112,11 @@
     "saveProfile": "حفظ",
     "cancel": "إلغاء",
     "searchPlaceholder": "ابحث في العناصر المحفوظة...",
-    "tabs": { "saved": "المحفوظات / السجل", "favorites": "المفضلة", "trash": "المحذوفة مؤخرا" },
+    "tabs": {
+      "saved": "المحفوظات / السجل",
+      "favorites": "المفضلة",
+      "trash": "المحذوفة مؤخرا"
+    },
     "emptySaved": "أرشيفك فارغ.",
     "emptyFavorites": "لا توجد مفضلات.",
     "emptyTrash": "سلة المهملات فارغة.",

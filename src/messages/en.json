@@ -35,10 +35,6 @@
         "title": "Alight Motion Presets",
         "desc": "Search and auto-extract 5MB and XML preset links from captions, comments, or WA Channels."
       },
-      "stickers": {
-        "title": "WhatsApp Sticker Studio",
-        "desc": "Assemble 1:1 audio stickers (with queue & WA pairing) and custom photo/text stickers."
-      },
       "qr": {
         "title": "Social QR Generator",
         "desc": "Turn social profile links into custom QR codes with dot patterns, colors, and logos."
@@ -82,23 +78,6 @@
     "copyLink": "Copy Link",
     "openLink": "Open",
     "copiedToast": "Preset link copied and logged to History"
-  },
-  "stickers": {
-    "title": "WhatsApp Sticker Studio",
-    "subtitle": "Build queued 1:1 audio stickers or static 512x512 WebP photo/text stickers locally.",
-    "modeAudio": "WA Audio Sticker",
-    "modePhoto": "Photo & Text Sticker",
-    "tabBuild": "Build Sticker",
-    "tabQueue": "Queue",
-    "tabConnect": "WA Connection",
-    "uploadPhoto": "Upload Image",
-    "textOverlay": "Sticker Text",
-    "textColor": "Text Color",
-    "outlineColor": "Outline Color",
-    "textPosition": "Position",
-    "removeBg": "Simple Light Background Cutout",
-    "exportWebp": "Export 512x512 WebP",
-    "processing": "Processing..."
   },
   "qr": {
     "title": "Social QR Generator",

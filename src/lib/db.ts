@@ -1,58 +1,19 @@
 "use client";
 
 import Dexie, { type Table } from "dexie";
+import type {
+  HistoryItem,
+  HistoryType,
+  LocalProfile,
+  MediaKind,
+  PlatformId,
+} from "@/types/mori";
 
-export type PlatformId = "tiktok" | "instagram" | "x" | "youtube" | "spotify";
-export type HistoryType = "downloader" | "preset" | "sticker" | "qr";
-export type MediaKind = "video" | "image" | "audio" | "preset" | "qr";
-export type StickerQueueStatus = "ready" | "building" | "sending" | "sent";
-
-export interface LocalProfile {
-  id: string;
-  displayName: string;
-  username: string;
-  bio: string;
-  avatarDataUrl: string | null;
-  bannerDataUrl: string | null;
-  updatedAt: number;
-}
-
-export interface HistoryItem {
-  id?: number;
-  type: HistoryType;
-  platform?: PlatformId;
-  title: string;
-  sourceUrl: string;
-  thumbnailDataUrl?: string | null;
-  mediaType: MediaKind;
-  aspectRatio?: number;
-  audioBlob?: Blob | null;
-  meta?: Record<string, string>;
-  isFavorite: boolean;
-  createdAt: number;
-  deletedAt: number | null;
-}
-
-export interface StickerQueueItem {
-  id?: number;
-  title: string;
-  coverDataUrl: string | null;
-  audioName: string;
-  audioDataUrl: string | null;
-  videoStart: number;
-  videoEnd: number;
-  audioStart: number;
-  audioEnd: number;
-  memeText: string;
-  videoBlob?: Blob | null;
-  status: StickerQueueStatus;
-  createdAt: number;
-}
+export type { HistoryItem, HistoryType, LocalProfile, MediaKind, PlatformId };
 
 class MoriDatabase extends Dexie {
   profile!: Table<LocalProfile, string>;
   history!: Table<HistoryItem, number>;
-  stickerQueue!: Table<StickerQueueItem, number>;
 
   constructor() {
     super("MoriLocalDB");
@@ -63,17 +24,14 @@ class MoriDatabase extends Dexie {
     this.version(2).stores({
       profile: "id, updatedAt",
       history: "++id, type, platform, isFavorite, createdAt, deletedAt",
-      stickerQueue: "++id, status, createdAt",
     });
     this.version(3).stores({
       profile: "id, updatedAt",
       history: "++id, type, platform, isFavorite, createdAt, deletedAt",
-      stickerQueue: "++id, status, createdAt",
     });
     this.version(4).stores({
       profile: "id, updatedAt",
       history: "++id, type, platform, isFavorite, createdAt, deletedAt",
-      stickerQueue: "++id, status, createdAt",
     });
   }
 }
@@ -164,29 +122,4 @@ export async function emptyTrash(): Promise<void> {
     .map((item) => item.id)
     .filter((id): id is number => typeof id === "number");
   await db.history.bulkDelete(ids);
-}
-
-export async function addStickerQueueItem(
-  item: Omit<StickerQueueItem, "id" | "createdAt" | "status">
-): Promise<number> {
-  return db.stickerQueue.add({
-    ...item,
-    status: "ready",
-    createdAt: Date.now(),
-  });
-}
-
-export async function updateStickerQueueItem(
-  id: number,
-  patch: Partial<Omit<StickerQueueItem, "id">>
-): Promise<void> {
-  await db.stickerQueue.update(id, patch);
-}
-
-export async function deleteStickerQueueItem(id: number): Promise<void> {
-  await db.stickerQueue.delete(id);
-}
-
-export async function clearStickerQueue(): Promise<void> {
-  await db.stickerQueue.clear();
 }

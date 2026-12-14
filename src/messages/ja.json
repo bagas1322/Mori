@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "ホーム", "history": "履歴", "profile": "プロフィール", "settings": "設定" },
+  "nav": {
+    "home": "ホーム",
+    "history": "履歴",
+    "profile": "プロフィール",
+    "settings": "設定"
+  },
   "home": {
     "badge": "ローカルファースト・ハブ",
     "heroTitle": "Mori ワークスペース",
@@ -22,10 +27,18 @@
     "hubSubtitle": "専用ページを開くスタジオやツールを選択してください。",
     "openTool": "開く",
     "cards": {
-      "downloader": { "title": "マルチプラットフォーム保存", "desc": "TikTok、Instagram、X、YouTubeから動画・写真・音声を保存。" },
-      "alightMotion": { "title": "Alight Motion プリセット", "desc": "投稿文やコメントから5MB・XMLリンクを自動抽出し一覧からコピー。" },
-      "stickers": { "title": "WhatsApp ステッカースタジオ", "desc": "キュー対応の1:1音声ステッカーとカスタム写真/テキストステッカーを作成。" },
-      "qr": { "title": "ソーシャルQRジェネレーター", "desc": "ドット・配色・ロゴを設定してSNSリンクをカスタムQRコードに変換。" }
+      "downloader": {
+        "title": "マルチプラットフォーム保存",
+        "desc": "TikTok、Instagram、X、YouTubeから動画・写真・音声を保存。"
+      },
+      "alightMotion": {
+        "title": "Alight Motion プリセット",
+        "desc": "投稿文やコメントから5MB・XMLリンクを自動抽出し一覧からコピー。"
+      },
+      "qr": {
+        "title": "ソーシャルQRジェネレーター",
+        "desc": "ドット・配色・ロゴを設定してSNSリンクをカスタムQRコードに変換。"
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "貼り付け",
     "fetchBtn": "メディア取得",
     "fetching": "取得中...",
-    "steps": { "validating": "リンクを確認中", "fetching": "メタデータを取得中", "preparing": "プレビューを準備中", "ready": "準備完了" },
+    "steps": {
+      "validating": "リンクを確認中",
+      "fetching": "メタデータを取得中",
+      "preparing": "プレビューを準備中",
+      "ready": "準備完了"
+    },
     "detectedRatio": "検出比率",
     "downloadVideo": "動画を保存 (MP4)",
     "downloadImage": "画像を保存",
@@ -60,23 +78,6 @@
     "copyLink": "コピー",
     "openLink": "開く",
     "copiedToast": "リンクをコピーし履歴に記録しました"
-  },
-  "stickers": {
-    "title": "WhatsApp ステッカースタジオ",
-    "subtitle": "キュー対応の1:1音声ステッカーや512x512 WebPステッカーをローカルで作成。",
-    "modeAudio": "WA 音声ステッカー",
-    "modePhoto": "写真・テキストステッカー",
-    "tabBuild": "ステッカー作成",
-    "tabQueue": "キュー",
-    "tabConnect": "WA 接続",
-    "uploadPhoto": "画像をアップロード",
-    "textOverlay": "テキスト",
-    "textColor": "文字色",
-    "outlineColor": "縁取り色",
-    "textPosition": "配置",
-    "removeBg": "明るい背景を簡易透過",
-    "exportWebp": "512x512 WebP 書き出し",
-    "processing": "処理中..."
   },
   "qr": {
     "title": "カスタムQRコード生成",
@@ -111,7 +112,11 @@
     "saveProfile": "保存",
     "cancel": "キャンセル",
     "searchPlaceholder": "保存済みアイテムを検索...",
-    "tabs": { "saved": "保存済み / 履歴", "favorites": "お気に入り", "trash": "最近削除した項目" },
+    "tabs": {
+      "saved": "保存済み / 履歴",
+      "favorites": "お気に入り",
+      "trash": "最近削除した項目"
+    },
     "emptySaved": "保存されたアイテムはまだありません。",
     "emptyFavorites": "お気に入りはまだありません。",
     "emptyTrash": "ゴミ箱は空です。",

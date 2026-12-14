@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "Start", "history": "Verlauf", "profile": "Profil", "settings": "Einstellungen" },
+  "nav": {
+    "home": "Start",
+    "history": "Verlauf",
+    "profile": "Profil",
+    "settings": "Einstellungen"
+  },
   "home": {
     "badge": "Lokaler Kreativ-Hub",
     "heroTitle": "Mori Workspace",
@@ -22,10 +27,18 @@
     "hubSubtitle": "Wähle ein Tool für den vollständigen Arbeitsbereich.",
     "openTool": "Öffnen",
     "cards": {
-      "downloader": { "title": "Multi-Plattform Downloader", "desc": "Videos, Fotos und Audio von TikTok, Instagram, X und YouTube laden." },
-      "alightMotion": { "title": "Alight Motion Presets", "desc": "5MB- und XML-Preset-Links aus Texten oder Kommentaren automatisch extrahieren." },
-      "stickers": { "title": "WhatsApp Sticker Studio", "desc": "1:1 Audio-Sticker mit Warteschlange und Foto/Text-Sticker erstellen." },
-      "qr": { "title": "Social QR Generator", "desc": "Soziale Links in individuelle QR-Codes mit Mustern und Logo umwandeln." }
+      "downloader": {
+        "title": "Multi-Plattform Downloader",
+        "desc": "Videos, Fotos und Audio von TikTok, Instagram, X und YouTube laden."
+      },
+      "alightMotion": {
+        "title": "Alight Motion Presets",
+        "desc": "5MB- und XML-Preset-Links aus Texten oder Kommentaren automatisch extrahieren."
+      },
+      "qr": {
+        "title": "Social QR Generator",
+        "desc": "Soziale Links in individuelle QR-Codes mit Mustern und Logo umwandeln."
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "Einfügen",
     "fetchBtn": "Medien laden",
     "fetching": "Lädt...",
-    "steps": { "validating": "Link wird geprüft", "fetching": "Metadaten laden", "preparing": "Vorschau vorbereiten", "ready": "Bereit" },
+    "steps": {
+      "validating": "Link wird geprüft",
+      "fetching": "Metadaten laden",
+      "preparing": "Vorschau vorbereiten",
+      "ready": "Bereit"
+    },
     "detectedRatio": "Erkanntes Format",
     "downloadVideo": "Video laden (MP4)",
     "downloadImage": "Foto laden",
@@ -60,23 +78,6 @@
     "copyLink": "Kopieren",
     "openLink": "Öffnen",
     "copiedToast": "Link kopiert und gespeichert"
-  },
-  "stickers": {
-    "title": "WhatsApp Sticker Studio",
-    "subtitle": "Audio-Sticker mit Warteschlange oder 512x512 WebP Sticker lokal erstellen.",
-    "modeAudio": "WA Audio-Sticker",
-    "modePhoto": "Foto & Text Sticker",
-    "tabBuild": "Erstellen",
-    "tabQueue": "Warteschlange",
-    "tabConnect": "WA Verbindung",
-    "uploadPhoto": "Bild hochladen",
-    "textOverlay": "Sticker-Text",
-    "textColor": "Textfarbe",
-    "outlineColor": "Konturfarbe",
-    "textPosition": "Position",
-    "removeBg": "Hellen Hintergrund entfernen",
-    "exportWebp": "512x512 WebP exportieren",
-    "processing": "Verarbeite..."
   },
   "qr": {
     "title": "Social QR Generator",
@@ -111,7 +112,11 @@
     "saveProfile": "Speichern",
     "cancel": "Abbrechen",
     "searchPlaceholder": "Gespeicherte Elemente suchen...",
-    "tabs": { "saved": "Gespeichert / Verlauf", "favorites": "Favoriten", "trash": "Papierkorb" },
+    "tabs": {
+      "saved": "Gespeichert / Verlauf",
+      "favorites": "Favoriten",
+      "trash": "Papierkorb"
+    },
     "emptySaved": "Dein Archiv ist leer.",
     "emptyFavorites": "Keine Favoriten.",
     "emptyTrash": "Der Papierkorb ist leer.",

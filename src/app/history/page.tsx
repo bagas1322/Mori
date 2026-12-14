@@ -27,7 +27,6 @@ const TYPE_FILTERS: Array<{ id: "all" | HistoryType; label: string }> = [
   { id: "all", label: "All" },
   { id: "downloader", label: "Downloader" },
   { id: "preset", label: "Presets" },
-  { id: "sticker", label: "Stickers" },
   { id: "qr", label: "QR Codes" },
 ];
 

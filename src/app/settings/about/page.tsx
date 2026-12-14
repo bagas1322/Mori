@@ -9,16 +9,12 @@ import { BrutalCard } from "@/components/ui/BrutalCard";
 
 const MORI_FAQS = [
   {
-    q: "Where are my profile, banner, sticker queue, and history stored?",
+    q: "Where are my profile, banner, and history stored?",
     a: "Everything is stored locally in your browser via IndexedDB (Dexie.js). Nothing is uploaded to an external account server.",
   },
   {
-    q: "How do I enable live yt-dlp extraction for TikTok, Instagram, X, and YouTube?",
-    a: "Set DOWNLOADER_API_URL to your Python FastAPI + yt-dlp service. Without it, Mori runs an interactive demo mode so you can test the progress bar and aspect-ratio preview.",
-  },
-  {
-    q: "How does the WhatsApp Sticker Studio deliver 1:1 audio stickers?",
-    a: "You can queue 1:1 trimmed stickers locally and download them as packages, or connect an optional persistent Node.js E2EE wa-backend via NEXT_PUBLIC_WA_BACKEND_URL in the Koneksi WA tab.",
+    q: "How do the Multi-Platform Downloader and Spotify audio work?",
+    a: "TikTok, Instagram, X, YouTube, and Spotify extractors run inside Next.js API routes with proxy streaming so media previews and downloads work directly in the browser.",
   },
   {
     q: "Does Mori respect prefers-reduced-motion?",

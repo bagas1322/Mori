@@ -35,10 +35,6 @@
         "title": "Alight Motion Presets",
         "desc": "Cari & ekstrak otomatis link preset 5MB dan XML dari caption, komentar, atau WA Channel."
       },
-      "stickers": {
-        "title": "WhatsApp Sticker Studio",
-        "desc": "Rakit stiker 1:1 bersuara (dengan antrean & koneksi WA) serta stiker foto/teks custom."
-      },
       "qr": {
         "title": "Social QR Generator",
         "desc": "Ubah link akun sosial media menjadi QR Code custom dengan pola, warna, dan logo."
@@ -82,23 +78,6 @@
     "copyLink": "Salin Tautan",
     "openLink": "Buka",
     "copiedToast": "Tautan preset disalin dan dicatat ke Riwayat"
-  },
-  "stickers": {
-    "title": "WhatsApp Sticker Studio",
-    "subtitle": "Rakit stiker 1:1 bersuara dengan antrean atau stiker WebP 512x512 secara lokal.",
-    "modeAudio": "Stiker Suara WA",
-    "modePhoto": "Stiker Foto & Teks",
-    "tabBuild": "Buat Stiker",
-    "tabQueue": "Antrean",
-    "tabConnect": "Koneksi WA",
-    "uploadPhoto": "Unggah Gambar",
-    "textOverlay": "Teks Stiker",
-    "textColor": "Warna Teks",
-    "outlineColor": "Warna Garis Tepi",
-    "textPosition": "Posisi",
-    "removeBg": "Hapus Latar Terang Sederhana",
-    "exportWebp": "Ekspor WebP 512x512",
-    "processing": "Memproses..."
   },
   "qr": {
     "title": "Social QR Generator",

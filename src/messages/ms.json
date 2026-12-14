@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "Utama", "history": "Sejarah", "profile": "Profil", "settings": "Tetapan" },
+  "nav": {
+    "home": "Utama",
+    "history": "Sejarah",
+    "profile": "Profil",
+    "settings": "Tetapan"
+  },
   "home": {
     "badge": "Hab Kreatif Tempatan",
     "heroTitle": "Ruang Kerja Mori",
@@ -22,10 +27,18 @@
     "hubSubtitle": "Pilih studio atau pemuat turun untuk membuka halaman penuhnya.",
     "openTool": "Buka",
     "cards": {
-      "downloader": { "title": "Pemuat Turun Pelbagai Platform", "desc": "Muat turun video, foto, dan audio dari TikTok, Instagram, X, dan YouTube." },
-      "alightMotion": { "title": "Preset Alight Motion", "desc": "Cari & ekstrak pautan preset 5MB dan XML secara automatik daripada kapsyen." },
-      "stickers": { "title": "Studio Pelekat WhatsApp", "desc": "Hasilkan pelekat audio 1:1 dengan giliran serta pelekat foto/teks." },
-      "qr": { "title": "Penjana QR Sosial", "desc": "Tukar pautan sosial menjadi kod QR tersuai dengan corak, warna, dan logo." }
+      "downloader": {
+        "title": "Pemuat Turun Pelbagai Platform",
+        "desc": "Muat turun video, foto, dan audio dari TikTok, Instagram, X, dan YouTube."
+      },
+      "alightMotion": {
+        "title": "Preset Alight Motion",
+        "desc": "Cari & ekstrak pautan preset 5MB dan XML secara automatik daripada kapsyen."
+      },
+      "qr": {
+        "title": "Penjana QR Sosial",
+        "desc": "Tukar pautan sosial menjadi kod QR tersuai dengan corak, warna, dan logo."
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "Tampal",
     "fetchBtn": "Ambil Media",
     "fetching": "Memproses...",
-    "steps": { "validating": "Mengesahkan pautan", "fetching": "Mengambil metadata", "preparing": "Menyediakan pratonton", "ready": "Sedia dimuat turun" },
+    "steps": {
+      "validating": "Mengesahkan pautan",
+      "fetching": "Mengambil metadata",
+      "preparing": "Menyediakan pratonton",
+      "ready": "Sedia dimuat turun"
+    },
     "detectedRatio": "Nisbah dikesan",
     "downloadVideo": "Muat Turun Video (MP4)",
     "downloadImage": "Muat Turun Foto",
@@ -60,23 +78,6 @@
     "copyLink": "Salin",
     "openLink": "Buka",
     "copiedToast": "Pautan disalin dan direkodkan"
-  },
-  "stickers": {
-    "title": "Studio Pelekat WhatsApp",
-    "subtitle": "Bina pelekat audio 1:1 bergilir atau pelekat WebP 512x512 secara tempatan.",
-    "modeAudio": "Pelekat Audio WA",
-    "modePhoto": "Pelekat Foto & Teks",
-    "tabBuild": "Bina Pelekat",
-    "tabQueue": "Giliran",
-    "tabConnect": "Sambungan WA",
-    "uploadPhoto": "Muat Naik Imej",
-    "textOverlay": "Teks Pelekat",
-    "textColor": "Warna Teks",
-    "outlineColor": "Warna Garis Luar",
-    "textPosition": "Kedudukan",
-    "removeBg": "Potongan Latar Cerah Ringkas",
-    "exportWebp": "Eksport WebP 512x512",
-    "processing": "Memproses..."
   },
   "qr": {
     "title": "Penjana QR Sosial",
@@ -111,7 +112,11 @@
     "saveProfile": "Simpan",
     "cancel": "Batal",
     "searchPlaceholder": "Cari item disimpan...",
-    "tabs": { "saved": "Disimpan / Sejarah", "favorites": "Kegemaran", "trash": "Baru Dipadam" },
+    "tabs": {
+      "saved": "Disimpan / Sejarah",
+      "favorites": "Kegemaran",
+      "trash": "Baru Dipadam"
+    },
     "emptySaved": "Arkib anda kosong.",
     "emptyFavorites": "Tiada kegemaran lagi.",
     "emptyTrash": "Sampah kosong.",

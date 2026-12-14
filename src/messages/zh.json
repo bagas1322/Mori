@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "首页", "history": "历史", "profile": "个人", "settings": "设置" },
+  "nav": {
+    "home": "首页",
+    "history": "历史",
+    "profile": "个人",
+    "settings": "设置"
+  },
   "home": {
     "badge": "本地优先创意工具箱",
     "heroTitle": "Mori 工作区",
@@ -22,10 +27,18 @@
     "hubSubtitle": "选择一个工作室或下载器以打开完整页面。",
     "openTool": "打开",
     "cards": {
-      "downloader": { "title": "多平台下载中心", "desc": "从 TikTok、Instagram、X 和 YouTube 下载视频、图片和音频。" },
-      "alightMotion": { "title": "Alight Motion 预设", "desc": "从文案、评论或频道消息中自动提取 5MB 与 XML 预设链接。" },
-      "stickers": { "title": "WhatsApp 贴纸工作室", "desc": "制作支持队列和 WA 连接的 1:1 音频贴纸与图文 WebP 贴纸。" },
-      "qr": { "title": "社交二维码生成", "desc": "将社交主页链接转化为可自定义点阵、配色和中心图标的二维码。" }
+      "downloader": {
+        "title": "多平台下载中心",
+        "desc": "从 TikTok、Instagram、X 和 YouTube 下载视频、图片和音频。"
+      },
+      "alightMotion": {
+        "title": "Alight Motion 预设",
+        "desc": "从文案、评论或频道消息中自动提取 5MB 与 XML 预设链接。"
+      },
+      "qr": {
+        "title": "社交二维码生成",
+        "desc": "将社交主页链接转化为可自定义点阵、配色和中心图标的二维码。"
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "粘贴",
     "fetchBtn": "获取媒体",
     "fetching": "处理中...",
-    "steps": { "validating": "正在验证链接", "fetching": "正在获取媒体信息", "preparing": "正在准备自适应预览", "ready": "准备就绪" },
+    "steps": {
+      "validating": "正在验证链接",
+      "fetching": "正在获取媒体信息",
+      "preparing": "正在准备自适应预览",
+      "ready": "准备就绪"
+    },
     "detectedRatio": "检测比例",
     "downloadVideo": "下载视频 (MP4)",
     "downloadImage": "下载图片",
@@ -60,23 +78,6 @@
     "copyLink": "复制链接",
     "openLink": "打开",
     "copiedToast": "已复制链接并记录到历史"
-  },
-  "stickers": {
-    "title": "WhatsApp 贴纸工作室",
-    "subtitle": "在浏览器本地制作队列音频贴纸或 512x512 WebP 图文贴纸。",
-    "modeAudio": "WA 音频贴纸",
-    "modePhoto": "图文贴纸",
-    "tabBuild": "制作贴纸",
-    "tabQueue": "队列",
-    "tabConnect": "WA 连接",
-    "uploadPhoto": "上传图片",
-    "textOverlay": "贴纸文字",
-    "textColor": "文字颜色",
-    "outlineColor": "描边颜色",
-    "textPosition": "位置",
-    "removeBg": "简易浅色背景抠图",
-    "exportWebp": "导出 512x512 WebP",
-    "processing": "处理中..."
   },
   "qr": {
     "title": "自定义社交二维码",
@@ -111,7 +112,11 @@
     "saveProfile": "保存修改",
     "cancel": "取消",
     "searchPlaceholder": "搜索已保存项目...",
-    "tabs": { "saved": "已保存 / 历史", "favorites": "收藏夹", "trash": "最近删除" },
+    "tabs": {
+      "saved": "已保存 / 历史",
+      "favorites": "收藏夹",
+      "trash": "最近删除"
+    },
     "emptySaved": "您的瀑布流存档为空。",
     "emptyFavorites": "暂无收藏项目。",
     "emptyTrash": "回收站为空。",

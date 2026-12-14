@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "홈", "history": "기록", "profile": "프로필", "settings": "설정" },
+  "nav": {
+    "home": "홈",
+    "history": "기록",
+    "profile": "프로필",
+    "settings": "설정"
+  },
   "home": {
     "badge": "로컬 우선 크리에이티브 허브",
     "heroTitle": "Mori 워크스페이스",
@@ -22,10 +27,18 @@
     "hubSubtitle": "전용 전체 페이지 워크플로를 열려면 도구를 선택하세요.",
     "openTool": "열기",
     "cards": {
-      "downloader": { "title": "멀티 플랫폼 다운로더", "desc": "TikTok, Instagram, X, YouTube에서 동영상, 사진, 오디오를 다운로드하세요." },
-      "alightMotion": { "title": "Alight Motion 프리셋", "desc": "캡션, 댓글, WA 채널에서 5MB 및 XML 프리셋 링크를 검색 및 자동 추출하세요." },
-      "stickers": { "title": "WhatsApp 스티커 스튜디오", "desc": "대기열 및 WA 연결을 지원하는 1:1 오디오 스티커와 사진/텍스트 스티커를 만드세요." },
-      "qr": { "title": "소셜 QR 생성기", "desc": "도트 패턴, 색상, 로고로 소셜 링크를 맞춤 QR 코드로 변환하세요." }
+      "downloader": {
+        "title": "멀티 플랫폼 다운로더",
+        "desc": "TikTok, Instagram, X, YouTube에서 동영상, 사진, 오디오를 다운로드하세요."
+      },
+      "alightMotion": {
+        "title": "Alight Motion 프리셋",
+        "desc": "캡션, 댓글, WA 채널에서 5MB 및 XML 프리셋 링크를 검색 및 자동 추출하세요."
+      },
+      "qr": {
+        "title": "소셜 QR 생성기",
+        "desc": "도트 패턴, 색상, 로고로 소셜 링크를 맞춤 QR 코드로 변환하세요."
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "붙여넣기",
     "fetchBtn": "미디어 가져오기",
     "fetching": "가져오는 중...",
-    "steps": { "validating": "링크 확인 중", "fetching": "메타데이터 가져오는 중", "preparing": "미리보기 준비 중", "ready": "다운로드 준비 완료" },
+    "steps": {
+      "validating": "링크 확인 중",
+      "fetching": "메타데이터 가져오는 중",
+      "preparing": "미리보기 준비 중",
+      "ready": "다운로드 준비 완료"
+    },
     "detectedRatio": "감지된 비율",
     "downloadVideo": "동영상 다운로드 (MP4)",
     "downloadImage": "사진 다운로드",
@@ -60,23 +78,6 @@
     "copyLink": "링크 복사",
     "openLink": "열기",
     "copiedToast": "링크가 복사되어 기록에 저장되었습니다"
-  },
-  "stickers": {
-    "title": "WhatsApp 스티커 스튜디오",
-    "subtitle": "대기열 1:1 오디오 스티커 또는 512x512 WebP 스티커를 로컬에서 제작하세요.",
-    "modeAudio": "WA 오디오 스티커",
-    "modePhoto": "사진 & 텍스트 스티커",
-    "tabBuild": "스티커 만들기",
-    "tabQueue": "대기열",
-    "tabConnect": "WA 연결",
-    "uploadPhoto": "이미지 업로드",
-    "textOverlay": "스티커 텍스트",
-    "textColor": "글자 색상",
-    "outlineColor": "외곽선 색상",
-    "textPosition": "위치",
-    "removeBg": "밝은 배경 간단 제거",
-    "exportWebp": "512x512 WebP 내보내기",
-    "processing": "처리 중..."
   },
   "qr": {
     "title": "소셜 QR 생성기",
@@ -111,7 +112,11 @@
     "saveProfile": "변경 사항 저장",
     "cancel": "취소",
     "searchPlaceholder": "저장된 항목 검색...",
-    "tabs": { "saved": "저장됨 / 기록", "favorites": "즐겨찾기", "trash": "최근 삭제됨" },
+    "tabs": {
+      "saved": "저장됨 / 기록",
+      "favorites": "즐겨찾기",
+      "trash": "최근 삭제됨"
+    },
     "emptySaved": "저장된 아카이브가 비어 있습니다.",
     "emptyFavorites": "즐겨찾기한 항목이 없습니다.",
     "emptyTrash": "휴지통이 비어 있습니다.",

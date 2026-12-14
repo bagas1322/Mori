@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "Inicio", "history": "Historial", "profile": "Perfil", "settings": "Ajustes" },
+  "nav": {
+    "home": "Inicio",
+    "history": "Historial",
+    "profile": "Perfil",
+    "settings": "Ajustes"
+  },
   "home": {
     "badge": "Centro Creativo Local",
     "heroTitle": "Mori Workspace",
@@ -22,10 +27,18 @@
     "hubSubtitle": "Elige una herramienta o descargador para abrir su vista completa.",
     "openTool": "Abrir",
     "cards": {
-      "downloader": { "title": "Descargador Multiplataforma", "desc": "Descarga videos, fotos y audio de TikTok, Instagram, X y YouTube." },
-      "alightMotion": { "title": "Presets Alight Motion", "desc": "Busca y extrae enlaces 5MB y XML desde descripciones, comentarios o canales." },
-      "stickers": { "title": "Estudio Stickers WhatsApp", "desc": "Crea stickers 1:1 con audio en cola o stickers WebP de foto y texto." },
-      "qr": { "title": "Generador QR Social", "desc": "Convierte enlaces sociales en códigos QR personalizados con patrones y logo." }
+      "downloader": {
+        "title": "Descargador Multiplataforma",
+        "desc": "Descarga videos, fotos y audio de TikTok, Instagram, X y YouTube."
+      },
+      "alightMotion": {
+        "title": "Presets Alight Motion",
+        "desc": "Busca y extrae enlaces 5MB y XML desde descripciones, comentarios o canales."
+      },
+      "qr": {
+        "title": "Generador QR Social",
+        "desc": "Convierte enlaces sociales en códigos QR personalizados con patrones y logo."
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "Pegar",
     "fetchBtn": "Obtener Medio",
     "fetching": "Obteniendo...",
-    "steps": { "validating": "Validando enlace", "fetching": "Obteniendo metadatos", "preparing": "Preparando vista previa", "ready": "Listo para descargar" },
+    "steps": {
+      "validating": "Validando enlace",
+      "fetching": "Obteniendo metadatos",
+      "preparing": "Preparando vista previa",
+      "ready": "Listo para descargar"
+    },
     "detectedRatio": "Relación detectada",
     "downloadVideo": "Descargar Video (MP4)",
     "downloadImage": "Descargar Foto",
@@ -60,23 +78,6 @@
     "copyLink": "Copiar",
     "openLink": "Abrir",
     "copiedToast": "Enlace copiado y guardado en Historial"
-  },
-  "stickers": {
-    "title": "Estudio de Stickers WhatsApp",
-    "subtitle": "Crea stickers de audio 1:1 en cola o stickers WebP 512x512 localmente.",
-    "modeAudio": "Sticker de Audio WA",
-    "modePhoto": "Sticker Foto y Texto",
-    "tabBuild": "Crear Sticker",
-    "tabQueue": "Cola",
-    "tabConnect": "Conexión WA",
-    "uploadPhoto": "Subir Imagen",
-    "textOverlay": "Texto del Sticker",
-    "textColor": "Color de Texto",
-    "outlineColor": "Color de Borde",
-    "textPosition": "Posición",
-    "removeBg": "Recorte Simple de Fondo Claro",
-    "exportWebp": "Exportar WebP 512x512",
-    "processing": "Procesando..."
   },
   "qr": {
     "title": "Generador QR Social",
@@ -111,7 +112,11 @@
     "saveProfile": "Guardar",
     "cancel": "Cancelar",
     "searchPlaceholder": "Buscar elementos guardados...",
-    "tabs": { "saved": "Guardados / Historial", "favorites": "Favoritos", "trash": "Eliminados" },
+    "tabs": {
+      "saved": "Guardados / Historial",
+      "favorites": "Favoritos",
+      "trash": "Eliminados"
+    },
     "emptySaved": "Tu archivo está vacío.",
     "emptyFavorites": "Sin favoritos aún.",
     "emptyTrash": "La papelera está vacía.",

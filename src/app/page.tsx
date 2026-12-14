@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import {
   Download,
   Link2,
-  Sticker,
   QrCode,
   ArrowUpRight,
 } from "lucide-react";
@@ -34,13 +33,6 @@ export default function HomePage() {
       icon: Link2,
       title: t("cards.alightMotion.title"),
       desc: t("cards.alightMotion.desc"),
-    },
-    {
-      id: "stickers",
-      route: "/tools/stickers",
-      icon: Sticker,
-      title: t("cards.stickers.title"),
-      desc: t("cards.stickers.desc"),
     },
     {
       id: "qr",
@@ -71,7 +63,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {featureCards.map((card) => {
               const Icon = card.icon;
               return (

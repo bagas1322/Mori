@@ -1,5 +1,10 @@
 {
-  "nav": { "home": "Accueil", "history": "Historique", "profile": "Profil", "settings": "Paramètres" },
+  "nav": {
+    "home": "Accueil",
+    "history": "Historique",
+    "profile": "Profil",
+    "settings": "Paramètres"
+  },
   "home": {
     "badge": "Studio Créatif Local",
     "heroTitle": "Mori Workspace",
@@ -22,10 +27,18 @@
     "hubSubtitle": "Choisissez un outil pour ouvrir son espace dédié.",
     "openTool": "Ouvrir",
     "cards": {
-      "downloader": { "title": "Téléchargeur Multi-Plateforme", "desc": "Téléchargez vidéos, photos et audio depuis TikTok, Instagram, X et YouTube." },
-      "alightMotion": { "title": "Presets Alight Motion", "desc": "Extrayez automatiquement les liens 5MB et XML depuis des descriptions ou commentaires." },
-      "stickers": { "title": "Studio Stickers WhatsApp", "desc": "Créez des stickers audio 1:1 en file d'attente ou des stickers WebP photo/texte." },
-      "qr": { "title": "Générateur QR Social", "desc": "Transformez vos liens sociaux en QR codes personnalisés avec motifs et logo." }
+      "downloader": {
+        "title": "Téléchargeur Multi-Plateforme",
+        "desc": "Téléchargez vidéos, photos et audio depuis TikTok, Instagram, X et YouTube."
+      },
+      "alightMotion": {
+        "title": "Presets Alight Motion",
+        "desc": "Extrayez automatiquement les liens 5MB et XML depuis des descriptions ou commentaires."
+      },
+      "qr": {
+        "title": "Générateur QR Social",
+        "desc": "Transformez vos liens sociaux en QR codes personnalisés avec motifs et logo."
+      }
     }
   },
   "downloader": {
@@ -38,7 +51,12 @@
     "paste": "Coller",
     "fetchBtn": "Récupérer",
     "fetching": "Chargement...",
-    "steps": { "validating": "Validation du lien", "fetching": "Récupération des métadonnées", "preparing": "Préparation de l'aperçu", "ready": "Prêt" },
+    "steps": {
+      "validating": "Validation du lien",
+      "fetching": "Récupération des métadonnées",
+      "preparing": "Préparation de l'aperçu",
+      "ready": "Prêt"
+    },
     "detectedRatio": "Ratio détecté",
     "downloadVideo": "Télécharger Vidéo (MP4)",
     "downloadImage": "Télécharger Photo",
@@ -60,23 +78,6 @@
     "copyLink": "Copier",
     "openLink": "Ouvrir",
     "copiedToast": "Lien copié et enregistré"
-  },
-  "stickers": {
-    "title": "Studio Stickers WhatsApp",
-    "subtitle": "Créez des stickers audio 1:1 en file ou des stickers WebP 512x512 localement.",
-    "modeAudio": "Sticker Audio WA",
-    "modePhoto": "Sticker Photo & Texte",
-    "tabBuild": "Créer",
-    "tabQueue": "File d'attente",
-    "tabConnect": "Connexion WA",
-    "uploadPhoto": "Importer Image",
-    "textOverlay": "Texte du Sticker",
-    "textColor": "Couleur Texte",
-    "outlineColor": "Couleur Contour",
-    "textPosition": "Position",
-    "removeBg": "Suppression simple de fond clair",
-    "exportWebp": "Exporter WebP 512x512",
-    "processing": "Traitement..."
   },
   "qr": {
     "title": "Générateur QR Social",
@@ -111,7 +112,11 @@
     "saveProfile": "Enregistrer",
     "cancel": "Annuler",
     "searchPlaceholder": "Rechercher dans l'archive...",
-    "tabs": { "saved": "Enregistrés / Historique", "favorites": "Favoris", "trash": "Corbeille" },
+    "tabs": {
+      "saved": "Enregistrés / Historique",
+      "favorites": "Favoris",
+      "trash": "Corbeille"
+    },
     "emptySaved": "Votre archive est vide.",
     "emptyFavorites": "Aucun favori.",
     "emptyTrash": "La corbeille est vide.",
