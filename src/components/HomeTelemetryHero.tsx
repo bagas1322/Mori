@@ -283,11 +283,11 @@ export function HomeTelemetryHero() {
           <div className="pt-3 border-t-2 border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold text-[var(--text-muted)]">
               {t("builtBy")}{" "}
-              <span className="text-[var(--text)]">Mori Studio</span>
+              <span className="text-[var(--text)]">@zaestraa</span>
             </span>
             <div className="flex items-center gap-2">
               <a
-                href="https://github.com"
+                href="https://github.com/rajibjugi02-ctrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors"
@@ -302,7 +302,7 @@ export function HomeTelemetryHero() {
                 <span>GitHub</span>
               </a>
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/zaestraa/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border-2 border-[var(--border)] bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors"

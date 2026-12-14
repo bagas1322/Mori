@@ -18,33 +18,29 @@ import { BrutalCard } from "@/components/ui/BrutalCard";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 import { BrutalInput } from "@/components/ui/BrutalInput";
 import { addHistoryItem, type PlatformId } from "@/lib/db";
-import type { DownloadMetadata } from "@/app/api/download/route";
+import type { DownloadMetadata, MediaItem } from "@/app/api/download/route";
 
 const PLATFORM_META: Partial<
   Record<
     Exclude<PlatformId, "spotify">,
-    { name: string; sampleUrl: string; hint: string }
+    { name: string; hint: string }
   >
 > = {
   tiktok: {
     name: "TikTok",
-    sampleUrl: "https://www.tiktok.com/@tiktok/video/7106594312292453675",
-    hint: "Supports tiktok.com, vt.tiktok.com, and photo slideshows",
+    hint: "Mendukung tiktok.com, vt.tiktok.com, dan slideshow foto",
   },
   instagram: {
     name: "Instagram",
-    sampleUrl: "https://www.instagram.com/reel/",
-    hint: "Supports Reels, Posts (/p/), and Carousels",
+    hint: "Mendukung Reels, Post (/p/), dan Carousel multi-slide",
   },
   x: {
     name: "X (Twitter)",
-    sampleUrl: "https://x.com/NASA/status/",
-    hint: "Supports x.com and twitter.com status links",
+    hint: "Mendukung tautan status x.com dan twitter.com (foto, GIF, video)",
   },
   youtube: {
     name: "YouTube",
-    sampleUrl: "https://www.youtube.com/watch?v=",
-    hint: "Supports youtube.com, youtu.be, and Shorts",
+    hint: "Mendukung youtube.com, youtu.be, dan Shorts",
   },
 };
 
@@ -82,7 +78,7 @@ function PlatformDownloaderContent() {
         setUrlError(undefined);
       }
     } catch {
-      toast.error("Clipboard permission denied. Paste manually.");
+      toast.error("Izin clipboard ditolak. Tempel tautan secara manual.");
     }
   };
 
@@ -142,23 +138,17 @@ function PlatformDownloaderContent() {
     }
   };
 
-  const triggerProxyDownload = async (
-    mediaUrl: string,
+  const triggerDownloadUrl = async (
+    downloadHref: string,
     kind: "video" | "image" | "audio",
-    customExt?: string
+    labelSuffix = ""
   ) => {
-    if (!result || !mediaUrl) return;
+    if (!result || !downloadHref) return;
     const ratio = detectedRatio ?? result.width / result.height;
-    const ext =
-      customExt ?? (kind === "audio" ? "mp3" : kind === "image" ? "jpg" : "mp4");
-    const filename = `mori-${result.platform}-${Date.now()}.${ext}`;
-    const proxyHref = `/api/proxy-download?url=${encodeURIComponent(
-      mediaUrl
-    )}&filename=${encodeURIComponent(filename)}`;
 
     const anchor = document.createElement("a");
-    anchor.href = proxyHref;
-    anchor.download = filename;
+    anchor.href = downloadHref;
+    anchor.download = `mori-${result.platform}-${Date.now()}`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -167,7 +157,7 @@ function PlatformDownloaderContent() {
       await addHistoryItem({
         type: "downloader",
         platform: result.platform,
-        title: `${result.title} (${kind.toUpperCase()})`,
+        title: `${result.title}${labelSuffix}`,
         sourceUrl: result.sourceUrl,
         thumbnailDataUrl:
           result.mediaType === "image" ? result.previewUrl : null,
@@ -175,7 +165,6 @@ function PlatformDownloaderContent() {
         aspectRatio: ratio,
         meta: {
           author: result.author,
-          format: ext.toUpperCase(),
         },
       });
       toast.success(t("savedToast"));
@@ -184,9 +173,23 @@ function PlatformDownloaderContent() {
     }
   };
 
+  const handleDownloadAllSlides = async (items: MediaItem[]) => {
+    toast.info(`Mengunduh ${items.length} file...`);
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      await triggerDownloadUrl(
+        item.downloadUrl,
+        item.type,
+        ` (Slide ${item.index})`
+      );
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  };
+
   const activeRatio =
     detectedRatio ?? (result ? result.width / result.height : 16 / 9);
   const isPortrait = activeRatio < 1;
+  const isCarousel = Boolean(result?.items && result.items.length > 1);
 
   return (
     <PageTransition>
@@ -231,7 +234,10 @@ function PlatformDownloaderContent() {
                       onClick={handlePaste}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors cursor-pointer"
                     >
-                      <ClipboardPaste className="w-3.5 h-3.5" aria-hidden="true" />
+                      <ClipboardPaste
+                        className="w-3.5 h-3.5"
+                        aria-hidden="true"
+                      />
                       <span>{t("paste")}</span>
                     </button>
                   }
@@ -266,123 +272,179 @@ function PlatformDownloaderContent() {
 
         {result ? (
           <BrutalCard padding="lg" className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-[var(--text)]">
                   {result.title}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  {result.author} · {t("detectedRatio")}:{" "}
-                  <span className="font-mono font-semibold text-[var(--text)]">
-                    {activeRatio.toFixed(2)} ({isPortrait ? "Portrait" : "Landscape"})
-                  </span>
+                  {result.author} ·{" "}
+                  {isCarousel
+                    ? `${result.items.length} Slide Media`
+                    : `${t("detectedRatio")}: ${activeRatio.toFixed(2)} (${
+                        isPortrait ? "Portrait" : "Landscape"
+                      })`}
                 </p>
               </div>
-            </div>
 
-            <div className="flex justify-center bg-[var(--surface-muted)] border-2 border-[var(--border)] rounded-[12px] p-4">
-              <div
-                className="relative overflow-hidden rounded-lg border-2 border-[var(--border)] bg-black"
-                style={{
-                  aspectRatio: `${activeRatio}`,
-                  width: isPortrait ? "min(100%, 340px)" : "min(100%, 720px)",
-                }}
-              >
-                {result.mediaType === "video" && result.videoUrl ? (
-                  <video
-                    src={result.videoUrl}
-                    controls
-                    playsInline
-                    onLoadedMetadata={(e) => {
-                      const vid = e.currentTarget;
-                      if (vid.videoWidth > 0 && vid.videoHeight > 0) {
-                        setDetectedRatio(vid.videoWidth / vid.videoHeight);
-                      }
-                    }}
-                    className="w-full h-full object-contain block"
-                  />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={result.previewUrl}
-                    alt={result.title}
-                    onLoad={(e) => {
-                      const img = e.currentTarget;
-                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                        setDetectedRatio(img.naturalWidth / img.naturalHeight);
-                      }
-                    }}
-                    className="w-full h-full object-contain block"
-                  />
-                )}
-              </div>
-            </div>
-
-            {result.images && result.images.length > 1 ? (
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase text-[var(--text-muted)]">
-                  Slideshow Images ({result.images.length})
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {result.images.map((imgUrl, idx) => (
-                    <div
-                      key={imgUrl}
-                      className="rounded-lg border-2 border-[var(--border)] bg-[var(--surface-muted)] overflow-hidden flex flex-col"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imgUrl}
-                        alt={`Slide ${idx + 1}`}
-                        className="w-full aspect-square object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          triggerProxyDownload(imgUrl, "image", "jpg")
-                        }
-                        className="min-h-[40px] text-xs font-bold bg-[var(--surface)] border-t-2 border-[var(--border)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] cursor-pointer"
-                      >
-                        Unduh #{idx + 1}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap gap-3">
-              {result.mediaType === "image" ? (
+              {isCarousel ? (
                 <BrutalButton
-                  onClick={() =>
-                    triggerProxyDownload(result.previewUrl, "image", "jpg")
-                  }
-                >
-                  <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                  <span>{t("downloadImage")}</span>
-                </BrutalButton>
-              ) : (
-                <BrutalButton
-                  onClick={() =>
-                    triggerProxyDownload(result.videoUrl, "video", "mp4")
-                  }
+                  size="sm"
+                  onClick={() => handleDownloadAllSlides(result.items)}
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>{t("downloadVideo")}</span>
-                </BrutalButton>
-              )}
-
-              {result.audioUrl ? (
-                <BrutalButton
-                  variant="secondary"
-                  onClick={() =>
-                    triggerProxyDownload(result.audioUrl, "audio", "mp3")
-                  }
-                >
-                  <Music className="w-4 h-4" aria-hidden="true" />
-                  <span>{t("downloadAudio")}</span>
+                  <span>Unduh Semua ({result.items.length} File)</span>
                 </BrutalButton>
               ) : null}
             </div>
+
+            {isCarousel ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {result.items.map((item) => (
+                  <div
+                    key={item.index}
+                    className="rounded-[12px] border-2 border-[var(--border)] bg-[var(--surface-muted)] overflow-hidden flex flex-col justify-between"
+                  >
+                    <div className="px-3 py-2 border-b-2 border-[var(--border)] bg-[var(--surface)] flex items-center justify-between text-xs font-bold">
+                      <span>
+                        Slide {item.index} / {result.items.length}
+                      </span>
+                      <span className="uppercase text-[var(--text-muted)]">
+                        {item.type}
+                      </span>
+                    </div>
+
+                    <div
+                      className="w-full bg-black flex items-center justify-center"
+                      style={{ aspectRatio: `${item.width / item.height}` }}
+                    >
+                      {item.type === "video" ? (
+                        <video
+                          src={item.url}
+                          controls
+                          playsInline
+                          className="w-full h-full object-contain block"
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.url}
+                          alt={`Slide ${item.index}`}
+                          className="w-full h-full object-contain block"
+                        />
+                      )}
+                    </div>
+
+                    <div className="p-2.5 bg-[var(--surface)] border-t-2 border-[var(--border)]">
+                      <BrutalButton
+                        size="sm"
+                        fullWidth
+                        onClick={() =>
+                          triggerDownloadUrl(
+                            item.downloadUrl,
+                            item.type,
+                            ` (Slide ${item.index})`
+                          )
+                        }
+                      >
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Unduh Slide {item.index}</span>
+                      </BrutalButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-center bg-[var(--surface-muted)] border-2 border-[var(--border)] rounded-[12px] p-4">
+                  <div
+                    className="relative overflow-hidden rounded-lg border-2 border-[var(--border)] bg-black"
+                    style={{
+                      aspectRatio: `${activeRatio}`,
+                      width: isPortrait
+                        ? "min(100%, 340px)"
+                        : "min(100%, 720px)",
+                    }}
+                  >
+                    {result.mediaType === "video" && result.videoUrl ? (
+                      <video
+                        src={result.videoUrl}
+                        controls
+                        playsInline
+                        onLoadedMetadata={(e) => {
+                          const vid = e.currentTarget;
+                          if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+                            setDetectedRatio(vid.videoWidth / vid.videoHeight);
+                          }
+                        }}
+                        className="w-full h-full object-contain block"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={result.previewUrl}
+                        alt={result.title}
+                        onLoad={(e) => {
+                          const img = e.currentTarget;
+                          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                            setDetectedRatio(
+                              img.naturalWidth / img.naturalHeight
+                            );
+                          }
+                        }}
+                        className="w-full h-full object-contain block"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+                  {result.items[0] ? (
+                    <BrutalButton
+                      onClick={() =>
+                        triggerDownloadUrl(
+                          result.items[0].downloadUrl,
+                          result.items[0].type
+                        )
+                      }
+                      className="w-full sm:w-auto"
+                    >
+                      {result.mediaType === "image" ? (
+                        <ImageIcon className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {result.mediaType === "image"
+                          ? t("downloadImage")
+                          : t("downloadVideo")}
+                      </span>
+                    </BrutalButton>
+                  ) : null}
+
+                  {result.audioUrl ? (
+                    <BrutalButton
+                      variant="secondary"
+                      onClick={() =>
+                        triggerDownloadUrl(
+                          `/api/proxy-download?url=${encodeURIComponent(
+                            result.audioUrl
+                          )}&filename=${encodeURIComponent(
+                            `mori-${result.platform}-${Date.now()}.mp3`
+                          )}&download=1`,
+                          "audio",
+                          " (Audio)"
+                        )
+                      }
+                      className="w-full sm:w-auto"
+                    >
+                      <Music className="w-4 h-4" aria-hidden="true" />
+                      <span>{t("downloadAudio")}</span>
+                    </BrutalButton>
+                  ) : null}
+                </div>
+              </>
+            )}
           </BrutalCard>
         ) : !isFetching && urlError ? (
           <BrutalCard

@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -10,7 +11,7 @@ let downloadPromise: Promise<string> | null = null;
 function getBinaryFilename(): string {
   if (process.platform === "win32") return "yt-dlp.exe";
   if (process.platform === "darwin") return "yt-dlp_macos";
-  return "yt-dlp";
+  return "yt-dlp_linux";
 }
 
 function getDownloadUrl(): string {
@@ -23,8 +24,9 @@ function getDownloadUrl(): string {
   return "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux";
 }
 
+// Always use os.tmpdir() (/tmp/mori-bin on Vercel) so serverless writes never hit read-only /var/task.
 export async function ensureYtDlpBinary(): Promise<string> {
-  const binDir = path.join(process.cwd(), "bin");
+  const binDir = path.join(os.tmpdir(), "mori-bin");
   const binPath = path.join(binDir, getBinaryFilename());
 
   if (fs.existsSync(binPath)) {
@@ -40,7 +42,7 @@ export async function ensureYtDlpBinary(): Promise<string> {
       fs.mkdirSync(binDir, { recursive: true });
       const res = await fetch(getDownloadUrl(), {
         redirect: "follow",
-        headers: { "User-Agent": "MoriApp/2.6" },
+        headers: { "User-Agent": "MoriApp/2.7" },
         cache: "no-store",
       });
       if (!res.ok) {
@@ -119,6 +121,88 @@ export async function resolveTrackMetadata(
       Math.abs((b.duration ?? 0) - expectedDurationSec)
   );
   return closest[0]?.id ?? null;
+}
+
+export interface YtDlpVideoExtract {
+  id: string;
+  title: string;
+  uploader: string;
+  width: number;
+  height: number;
+  duration?: number;
+  thumbnail: string;
+  videoUrl: string;
+  audioUrl: string;
+}
+
+export async function extractVideoInfoViaYtDlp(
+  url: string
+): Promise<YtDlpVideoExtract | null> {
+  try {
+    const binPath = await ensureYtDlpBinary();
+    const { stdout } = await execFileAsync(
+      binPath,
+      [
+        "--dump-single-json",
+        "--no-playlist",
+        "-f",
+        "best[ext=mp4]/best",
+        url,
+      ],
+      {
+        windowsHide: true,
+        timeout: 25000,
+        maxBuffer: 12 * 1024 * 1024,
+      }
+    );
+
+    const data = JSON.parse(stdout) as {
+      id?: string;
+      title?: string;
+      uploader?: string;
+      channel?: string;
+      width?: number;
+      height?: number;
+      duration?: number;
+      thumbnail?: string;
+      url?: string;
+      formats?: Array<{
+        url?: string;
+        vcodec?: string;
+        acodec?: string;
+        ext?: string;
+        abr?: number;
+      }>;
+    };
+
+    const videoUrl = data.url || "";
+    const audioFormats = (data.formats ?? [])
+      .filter(
+        (f) =>
+          Boolean(f.url) &&
+          f.vcodec === "none" &&
+          f.acodec &&
+          f.acodec !== "none"
+      )
+      .sort((a, b) => (b.abr ?? 0) - (a.abr ?? 0));
+
+    const audioUrl = audioFormats[0]?.url || videoUrl;
+    if (!videoUrl) return null;
+
+    return {
+      id: data.id || String(Date.now()),
+      title: data.title || "Media",
+      uploader: data.uploader || data.channel || "@creator",
+      width: data.width || 1280,
+      height: data.height || 720,
+      duration: data.duration,
+      thumbnail: data.thumbnail || "",
+      videoUrl,
+      audioUrl,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function spawnAudioStream(
