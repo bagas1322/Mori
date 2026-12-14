@@ -1,0 +1,164 @@
+{
+  "nav": {
+    "home": "Home",
+    "history": "History",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "home": {
+    "badge": "Local-First Creative Hub",
+    "heroTitle": "Mori Workspace",
+    "heroSubtitle": "Download social media, extract Alight Motion presets, build WhatsApp stickers, and style custom QR codes in one local space.",
+    "showcaseLabel": "Mori Showcase",
+    "showcaseCaption": "Editorial Minimalism & Soft Neo-Brutalism",
+    "telemetryTitle": "Client Telemetry",
+    "device": "Device",
+    "browser": "Browser",
+    "network": "Network",
+    "online": "Online",
+    "offline": "Offline",
+    "usernameLabel": "Local Handle",
+    "editUsername": "Edit",
+    "saveUsername": "Save",
+    "builtBy": "Built by",
+    "searchTrigger": "Search tools, platforms, or quick actions...",
+    "searchPlaceholder": "Type to filter tools, platforms, or shortcuts (ESC to close)...",
+    "hubTitle": "Creative Workspace",
+    "hubSubtitle": "Pick a studio or downloader to open its dedicated full-page workflow.",
+    "openTool": "Open",
+    "cards": {
+      "downloader": {
+        "title": "Multi-Platform Downloader",
+        "desc": "Download videos, photos, and audio from TikTok, Instagram, X, and YouTube."
+      },
+      "alightMotion": {
+        "title": "Alight Motion Presets",
+        "desc": "Search and auto-extract 5MB and XML preset links from captions, comments, or WA Channels."
+      },
+      "stickers": {
+        "title": "WhatsApp Sticker Studio",
+        "desc": "Assemble 1:1 audio stickers (with queue & WA pairing) and custom photo/text stickers."
+      },
+      "qr": {
+        "title": "Social QR Generator",
+        "desc": "Turn social profile links into custom QR codes with dot patterns, colors, and logos."
+      }
+    }
+  },
+  "downloader": {
+    "hubTitle": "Choose Platform",
+    "hubSubtitle": "Select a social platform to open its dedicated media downloader.",
+    "backHome": "Back to Home",
+    "backPlatforms": "All Platforms",
+    "inputLabel": "Media URL",
+    "placeholder": "Paste a {platform} link here...",
+    "paste": "Paste",
+    "fetchBtn": "Fetch Media",
+    "fetching": "Fetching...",
+    "steps": {
+      "validating": "Validating link",
+      "fetching": "Fetching media metadata",
+      "preparing": "Preparing adaptive preview",
+      "ready": "Ready to download"
+    },
+    "detectedRatio": "Detected ratio",
+    "downloadVideo": "Download Video (MP4)",
+    "downloadImage": "Download Photo",
+    "downloadAudio": "Extract Audio (MP3)",
+    "savedToast": "Saved to local History & Profile",
+    "invalidUrl": "Enter a valid http/https link for {platform}.",
+    "demoNotice": "Running in interactive demo mode. Connect a FastAPI + yt-dlp endpoint via DOWNLOADER_API_URL for live extraction."
+  },
+  "alightMotion": {
+    "title": "Alight Motion Preset Finder",
+    "subtitle": "Paste raw captions, comment threads, or WhatsApp Channel text to extract direct preset links.",
+    "extractorTitle": "Smart Link Extractor",
+    "extractorPlaceholder": "Paste text containing alight.link, drive.google.com, or mediafire.com URLs...",
+    "extractBtn": "Extract Links",
+    "clearBtn": "Clear",
+    "extractedEmpty": "No preset links found yet. Paste any caption or comment block above.",
+    "directoryTitle": "Curated Preset Directory",
+    "allTypes": "All",
+    "copyLink": "Copy Link",
+    "openLink": "Open",
+    "copiedToast": "Preset link copied and logged to History"
+  },
+  "stickers": {
+    "title": "WhatsApp Sticker Studio",
+    "subtitle": "Build queued 1:1 audio stickers or static 512x512 WebP photo/text stickers locally.",
+    "modeAudio": "WA Audio Sticker",
+    "modePhoto": "Photo & Text Sticker",
+    "tabBuild": "Build Sticker",
+    "tabQueue": "Queue",
+    "tabConnect": "WA Connection",
+    "uploadPhoto": "Upload Image",
+    "textOverlay": "Sticker Text",
+    "textColor": "Text Color",
+    "outlineColor": "Outline Color",
+    "textPosition": "Position",
+    "removeBg": "Simple Light Background Cutout",
+    "exportWebp": "Export 512x512 WebP",
+    "processing": "Processing..."
+  },
+  "qr": {
+    "title": "Social QR Generator",
+    "subtitle": "Create scannable QR codes for Instagram, TikTok, X, YouTube, or organization links.",
+    "urlLabel": "Target URL",
+    "dotStyle": "Dot Pattern",
+    "eyeStyle": "Corner Eye Style",
+    "fgColor": "Foreground Color",
+    "bgColor": "Background Color",
+    "centerLogo": "Center Logo (Optional)",
+    "uploadLogo": "Upload Logo",
+    "removeLogo": "Remove",
+    "exportPng": "Download PNG",
+    "exportSvg": "Download SVG"
+  },
+  "history": {
+    "title": "Activity History",
+    "subtitle": "Every download, preset, sticker, and QR code you created locally.",
+    "searchPlaceholder": "Search history by title or URL...",
+    "clearAll": "Move All to Trash",
+    "emptyTitle": "No activity yet",
+    "emptyDesc": "Try a platform downloader or creative tool to populate your local history.",
+    "deleteItem": "Move to Trash",
+    "favorite": "Favorite",
+    "all": "All"
+  },
+  "profile": {
+    "title": "Local Profile",
+    "editBanner": "Edit Banner",
+    "editAvatar": "Edit Avatar",
+    "editProfile": "Edit Profile",
+    "saveProfile": "Save Changes",
+    "cancel": "Cancel",
+    "searchPlaceholder": "Search saved items...",
+    "tabs": {
+      "saved": "Saved / History",
+      "favorites": "Favorites",
+      "trash": "Recently Deleted"
+    },
+    "emptySaved": "Your masonry archive is empty.",
+    "emptyFavorites": "No favorites pinned yet.",
+    "emptyTrash": "Trash is empty.",
+    "restore": "Restore",
+    "emptyTrashBtn": "Empty Trash"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Pick a category to customize Mori's appearance, motion, typography, and language.",
+    "backSettings": "Back to Settings",
+    "themeTitle": "Theme & Color Palette",
+    "themeDesc": "10 curated Soft Neo-Brutalist light and dark palettes.",
+    "bgTitle": "Background & Motion",
+    "bgDesc": "Subtle textures, Falling Petals (Sakura Drift), and reduced-motion safe patterns.",
+    "fontTitle": "Font & Text Scale",
+    "fontDesc": "Curated Google Fonts and global UI readability scale.",
+    "langTitle": "Language",
+    "langDesc": "Switch Mori's interface across 10 languages.",
+    "aboutTitle": "About Mori & FAQ",
+    "aboutDesc": "Local-first architecture notes, creator links, and common questions.",
+    "aboutText": "Mori runs local-first in your browser using IndexedDB. Your profile, banner, favorites, sticker queue, and activity history stay on your device without mandatory sign-in.",
+    "resetBtn": "Reset Defaults"
+  }
+}

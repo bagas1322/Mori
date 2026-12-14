@@ -1,0 +1,164 @@
+{
+  "nav": {
+    "home": "Beranda",
+    "history": "Riwayat",
+    "profile": "Profil",
+    "settings": "Pengaturan"
+  },
+  "home": {
+    "badge": "Ruang Kreatif Lokal",
+    "heroTitle": "Ruang Kerja Mori",
+    "heroSubtitle": "Unduh media sosial, ekstrak preset Alight Motion, rakit stiker WhatsApp, dan rancang kode QR kustom dalam satu tempat.",
+    "showcaseLabel": "Sorotan Mori",
+    "showcaseCaption": "Minimalis Editorial & Soft Neo-Brutalism",
+    "telemetryTitle": "Telemetri Perangkat",
+    "device": "Perangkat",
+    "browser": "Peramban",
+    "network": "Jaringan",
+    "online": "Terhubung",
+    "offline": "Luring",
+    "usernameLabel": "Nama Pengguna Lokal",
+    "editUsername": "Ubah",
+    "saveUsername": "Simpan",
+    "builtBy": "Dibuat oleh",
+    "searchTrigger": "Cari alat, platform, atau aksi cepat...",
+    "searchPlaceholder": "Ketik untuk memfilter alat, platform, atau pintasan (ESC untuk tutup)...",
+    "hubTitle": "Ruang Kerja Kreatif",
+    "hubSubtitle": "Pilih studio atau pengunduh untuk membuka halaman penuhnya.",
+    "openTool": "Buka",
+    "cards": {
+      "downloader": {
+        "title": "Multi-Platform Downloader",
+        "desc": "Unduh video, foto, dan audio dari TikTok, Instagram, X, dan YouTube."
+      },
+      "alightMotion": {
+        "title": "Alight Motion Presets",
+        "desc": "Cari & ekstrak otomatis link preset 5MB dan XML dari caption, komentar, atau WA Channel."
+      },
+      "stickers": {
+        "title": "WhatsApp Sticker Studio",
+        "desc": "Rakit stiker 1:1 bersuara (dengan antrean & koneksi WA) serta stiker foto/teks custom."
+      },
+      "qr": {
+        "title": "Social QR Generator",
+        "desc": "Ubah link akun sosial media menjadi QR Code custom dengan pola, warna, dan logo."
+      }
+    }
+  },
+  "downloader": {
+    "hubTitle": "Pilih Platform",
+    "hubSubtitle": "Pilih platform sosial media untuk membuka halaman pengunduh penuh.",
+    "backHome": "Kembali ke Beranda",
+    "backPlatforms": "Semua Platform",
+    "inputLabel": "Tautan Media",
+    "placeholder": "Tempel tautan {platform} di sini...",
+    "paste": "Tempel",
+    "fetchBtn": "Ambil Media",
+    "fetching": "Memproses...",
+    "steps": {
+      "validating": "Memvalidasi tautan",
+      "fetching": "Mengambil metadata media",
+      "preparing": "Menyiapkan pratinjau adaptif",
+      "ready": "Siap diunduh"
+    },
+    "detectedRatio": "Rasio terdeteksi",
+    "downloadVideo": "Unduh Video (MP4)",
+    "downloadImage": "Unduh Foto",
+    "downloadAudio": "Ekstrak Audio (MP3)",
+    "savedToast": "Tersimpan ke Riwayat & Profil lokal",
+    "invalidUrl": "Masukkan tautan http/https yang valid untuk {platform}.",
+    "demoNotice": "Berjalan dalam mode demo interaktif. Hubungkan endpoint FastAPI + yt-dlp melalui DOWNLOADER_API_URL untuk ekstraksi langsung."
+  },
+  "alightMotion": {
+    "title": "Pencari Preset Alight Motion",
+    "subtitle": "Tempel teks caption, komentar, atau pesan Saluran WhatsApp untuk mengekstrak tautan preset langsung.",
+    "extractorTitle": "Ekstraktor Tautan Pintar",
+    "extractorPlaceholder": "Tempel teks yang berisi URL alight.link, drive.google.com, atau mediafire.com...",
+    "extractBtn": "Ekstrak Tautan",
+    "clearBtn": "Bersihkan",
+    "extractedEmpty": "Belum ada tautan preset. Tempel teks caption atau komentar di atas.",
+    "directoryTitle": "Direktori Preset Pilihan",
+    "allTypes": "Semua",
+    "copyLink": "Salin Tautan",
+    "openLink": "Buka",
+    "copiedToast": "Tautan preset disalin dan dicatat ke Riwayat"
+  },
+  "stickers": {
+    "title": "WhatsApp Sticker Studio",
+    "subtitle": "Rakit stiker 1:1 bersuara dengan antrean atau stiker WebP 512x512 secara lokal.",
+    "modeAudio": "Stiker Suara WA",
+    "modePhoto": "Stiker Foto & Teks",
+    "tabBuild": "Buat Stiker",
+    "tabQueue": "Antrean",
+    "tabConnect": "Koneksi WA",
+    "uploadPhoto": "Unggah Gambar",
+    "textOverlay": "Teks Stiker",
+    "textColor": "Warna Teks",
+    "outlineColor": "Warna Garis Tepi",
+    "textPosition": "Posisi",
+    "removeBg": "Hapus Latar Terang Sederhana",
+    "exportWebp": "Ekspor WebP 512x512",
+    "processing": "Memproses..."
+  },
+  "qr": {
+    "title": "Social QR Generator",
+    "subtitle": "Buat kode QR untuk tautan Instagram, TikTok, X, YouTube, atau organisasi.",
+    "urlLabel": "URL Tujuan",
+    "dotStyle": "Pola Titik",
+    "eyeStyle": "Gaya Sudut",
+    "fgColor": "Warna Utama",
+    "bgColor": "Warna Latar",
+    "centerLogo": "Logo Tengah (Opsional)",
+    "uploadLogo": "Unggah Logo",
+    "removeLogo": "Hapus",
+    "exportPng": "Unduh PNG",
+    "exportSvg": "Unduh SVG"
+  },
+  "history": {
+    "title": "Riwayat Aktivitas",
+    "subtitle": "Semua unduhan, preset, stiker, dan kode QR yang dibuat secara lokal.",
+    "searchPlaceholder": "Cari riwayat berdasarkan judul atau URL...",
+    "clearAll": "Pindahkan Semua ke Sampah",
+    "emptyTitle": "Belum ada aktivitas",
+    "emptyDesc": "Gunakan pengunduh platform atau alat kreatif untuk mengisi riwayat lokal.",
+    "deleteItem": "Pindah ke Sampah",
+    "favorite": "Favorit",
+    "all": "Semua"
+  },
+  "profile": {
+    "title": "Profil Lokal",
+    "editBanner": "Ubah Sampul",
+    "editAvatar": "Ubah Foto",
+    "editProfile": "Edit Profil",
+    "saveProfile": "Simpan",
+    "cancel": "Batal",
+    "searchPlaceholder": "Cari item tersimpan...",
+    "tabs": {
+      "saved": "Tersimpan / Riwayat",
+      "favorites": "Favorit",
+      "trash": "Baru Dihapus"
+    },
+    "emptySaved": "Arsip galeri Anda masih kosong.",
+    "emptyFavorites": "Belum ada favorit.",
+    "emptyTrash": "Sampah kosong.",
+    "restore": "Pulihkan",
+    "emptyTrashBtn": "Kosongkan Sampah"
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "subtitle": "Pilih kategori untuk mengatur tema, animasi latar, tipografi, dan bahasa Mori.",
+    "backSettings": "Kembali ke Pengaturan",
+    "themeTitle": "Tema & Palet Warna",
+    "themeDesc": "10 palet warna Soft Neo-Brutalism terang & gelap yang nyaman di mata.",
+    "bgTitle": "Latar Belakang & Animasi",
+    "bgDesc": "Tekstur halus, Falling Petals (Sakura Drift), dan pola ramah reduced-motion.",
+    "fontTitle": "Font & Ukuran Teks",
+    "fontDesc": "Pilihan Google Fonts terkurasi dan skala keterbacaan antarmuka.",
+    "langTitle": "Bahasa (Language)",
+    "langDesc": "Ganti bahasa antarmuka Mori ke 10 pilihan bahasa.",
+    "aboutTitle": "Tentang Mori & FAQ",
+    "aboutDesc": "Catatan arsitektur lokal, tautan pembuat, dan tanya jawab.",
+    "aboutText": "Mori berjalan secara lokal di peramban menggunakan IndexedDB. Profil, sampul, favorit, antrean stiker, dan riwayat tetap berada di perangkat Anda tanpa perlu login.",
+    "resetBtn": "Reset Bawaan"
+  }
+}
