@@ -74,6 +74,181 @@ function PortraitAvatar({
   );
 }
 
+async function fetchMovieDetailFromBrowser(
+  movieId: string
+): Promise<MovieDetail | null> {
+  if (!/^\d+$/.test(movieId)) return null;
+
+  const [lookupRes, rssRes] = await Promise.all([
+    fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(movieId)}`, {
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null),
+    fetch("https://itunes.apple.com/us/rss/topmovies/limit=25/json", {
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null),
+  ]);
+
+  type RssEntry = {
+    id?: { attributes?: { "im:id"?: string } };
+    "im:name"?: { label?: string };
+    "im:artist"?: { label?: string };
+    "im:image"?: Array<{ label?: string }>;
+    "im:releaseDate"?: { label?: string };
+    category?: { attributes?: { label?: string } };
+    summary?: { label?: string };
+  };
+
+  let rssEntries: RssEntry[] = [];
+  if (rssRes && rssRes.ok) {
+    const t = await rssRes.text();
+    if (t.trim()) {
+      try {
+        const j = JSON.parse(t) as { feed?: { entry?: RssEntry[] } };
+        rssEntries = j.feed?.entry ?? [];
+      } catch {
+        rssEntries = [];
+      }
+    }
+  }
+
+  const similarMovies = rssEntries
+    .map((e) => {
+      const id = e.id?.attributes?.["im:id"] || "";
+      const images = e["im:image"] ?? [];
+      const rawPoster =
+        images[images.length - 1]?.label || images[0]?.label || "";
+      return {
+        id,
+        title: e["im:name"]?.label || "Movie",
+        year: e["im:releaseDate"]?.label
+          ? e["im:releaseDate"]!.label!.slice(0, 4)
+          : null,
+        genre: e.category?.attributes?.label || "Movie",
+        posterUrl: rawPoster.replace(/\d+x\d+bb/, "600x900bb"),
+      };
+    })
+    .filter((m) => Boolean(m.id) && m.id !== movieId)
+    .slice(0, 8);
+
+  if (lookupRes && lookupRes.ok) {
+    const text = await lookupRes.text();
+    if (text.trim()) {
+      try {
+        const json = JSON.parse(text) as {
+          results?: Array<{
+            trackId: number;
+            trackName?: string;
+            artistName?: string;
+            primaryGenreName?: string;
+            releaseDate?: string;
+            trackTimeMillis?: number;
+            artworkUrl100?: string;
+            longDescription?: string;
+            shortDescription?: string;
+            contentAdvisoryRating?: string;
+            country?: string;
+          }>;
+        };
+        const item = json.results?.[0];
+        if (item) {
+          const mins = item.trackTimeMillis
+            ? Math.round(item.trackTimeMillis / 60000)
+            : 0;
+          const runtime =
+            mins > 0
+              ? mins >= 60
+                ? `${Math.floor(mins / 60)}j ${mins % 60}m`
+                : `${mins}m`
+              : null;
+          return {
+            id: String(item.trackId),
+            title: item.trackName || "Untitled Movie",
+            tagline: item.primaryGenreName || null,
+            year: item.releaseDate ? item.releaseDate.slice(0, 4) : null,
+            releaseDate: item.releaseDate
+              ? item.releaseDate.slice(0, 10)
+              : null,
+            rating: item.contentAdvisoryRating || null,
+            score: null,
+            voteCount: null,
+            runtime,
+            genres: item.primaryGenreName ? [item.primaryGenreName] : ["Movie"],
+            director: item.artistName || "Unknown",
+            writers: [],
+            studio: null,
+            country: item.country || null,
+            languages: null,
+            synopsis:
+              item.longDescription ||
+              item.shortDescription ||
+              "Tidak ada deskripsi.",
+            posterUrl: (item.artworkUrl100 || "").replace(
+              /\d+x\d+bb/,
+              "600x900bb"
+            ),
+            cast: [],
+            crew: item.artistName
+              ? [
+                  {
+                    id: `dir-${item.artistName}`,
+                    name: item.artistName,
+                    role: "Sutradara",
+                    photoUrl: "",
+                  },
+                ]
+              : [],
+            trailerYoutubeId: null,
+            similarMovies,
+          };
+        }
+      } catch {
+        // Fallback to RSS entry below
+      }
+    }
+  }
+
+  const rssMatch = rssEntries.find(
+    (e) => e.id?.attributes?.["im:id"] === movieId
+  );
+  if (!rssMatch) return null;
+  const images = rssMatch["im:image"] ?? [];
+  const rawPoster =
+    images[images.length - 1]?.label || images[0]?.label || "";
+  const director = rssMatch["im:artist"]?.label || "Unknown";
+  return {
+    id: movieId,
+    title: rssMatch["im:name"]?.label || "Untitled Movie",
+    tagline: rssMatch.category?.attributes?.label || null,
+    year: rssMatch["im:releaseDate"]?.label
+      ? rssMatch["im:releaseDate"]!.label!.slice(0, 4)
+      : null,
+    releaseDate: rssMatch["im:releaseDate"]?.label
+      ? rssMatch["im:releaseDate"]!.label!.slice(0, 10)
+      : null,
+    rating: null,
+    score: null,
+    voteCount: null,
+    runtime: null,
+    genres: rssMatch.category?.attributes?.label
+      ? [rssMatch.category.attributes.label]
+      : ["Movie"],
+    director,
+    writers: [],
+    studio: null,
+    country: null,
+    languages: null,
+    synopsis: rssMatch.summary?.label || "Tidak ada deskripsi.",
+    posterUrl: rawPoster.replace(/\d+x\d+bb/, "600x900bb"),
+    cast: [],
+    crew:
+      director !== "Unknown"
+        ? [{ id: `dir-${director}`, name: director, role: "Sutradara", photoUrl: "" }]
+        : [],
+    trailerYoutubeId: null,
+    similarMovies,
+  };
+}
+
 function MovieDetailContent() {
   const params = useParams<{ id: string }>();
   const movieId = params?.id ?? "";
@@ -89,21 +264,34 @@ function MovieDetailContent() {
       .then(async (res) => {
         const text = await res.text();
         if (!text.trim()) throw new Error("Empty response");
-        return JSON.parse(text) as { movie?: MovieDetail; error?: string };
-      })
-      .then((data: { movie?: MovieDetail; error?: string }) => {
-        if (!active) return;
-        if (data.error || !data.movie) {
-          setError(data.error || "Film tidak ditemukan.");
-        } else {
-          setMovie(data.movie);
+        const parsed = JSON.parse(text) as {
+          movie?: MovieDetail;
+          error?: string;
+        };
+        if (!res.ok || parsed.error || !parsed.movie) {
+          throw new Error(parsed.error || "Film tidak ditemukan.");
         }
+        return parsed.movie;
+      })
+      .then((loadedMovie) => {
+        if (!active) return;
+        setMovie(loadedMovie);
         setIsLoading(false);
       })
-      .catch(() => {
-        if (active) {
-          setError("Gagal memuat detail film.");
-          setIsLoading(false);
+      .catch(async () => {
+        try {
+          const fallbackMovie = await fetchMovieDetailFromBrowser(movieId);
+          if (!active) return;
+          if (fallbackMovie) {
+            setMovie(fallbackMovie);
+            setError(null);
+          } else {
+            setError("Gagal memuat detail film.");
+          }
+        } catch {
+          if (active) setError("Gagal memuat detail film.");
+        } finally {
+          if (active) setIsLoading(false);
         }
       });
     return () => {

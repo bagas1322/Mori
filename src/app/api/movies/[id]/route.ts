@@ -81,20 +81,36 @@ function parseIsoDuration(iso?: string): string | null {
   return h > 0 ? `${h}j ${mins}m` : `${mins}m`;
 }
 
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  fallback: T
+): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
+
 async function fetchImdbSuggestions(query: string): Promise<ImdbSuggestItem[]> {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const res = await fetch(
-    `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(q)}.json`,
-    {
-      headers: { Accept: "application/json", "User-Agent": "MoriApp/3.8" },
-      signal: AbortSignal.timeout(5000),
-      next: { revalidate: 300 },
-    }
-  ).catch(() => null);
-  if (!res || !res.ok) return [];
-  const json = (await res.json()) as { d?: ImdbSuggestItem[] };
-  return json.d ?? [];
+  try {
+    const res = await fetch(
+      `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(q)}.json`,
+      {
+        headers: { Accept: "application/json", "User-Agent": "MoriApp/3.8" },
+        signal: AbortSignal.timeout(3500),
+      }
+    );
+    if (!res.ok) return [];
+    const text = await res.text();
+    if (!text.trim()) return [];
+    const json = JSON.parse(text) as { d?: ImdbSuggestItem[] };
+    return json.d ?? [];
+  } catch {
+    return [];
+  }
 }
 
 async function resolvePersonPortrait(personName: string): Promise<string> {
@@ -120,8 +136,7 @@ async function resolvePersonPortrait(personName: string): Promise<string> {
       )}`,
       {
         headers: { Accept: "application/json", "User-Agent": "MoriApp/3.8" },
-        signal: AbortSignal.timeout(3500),
-        next: { revalidate: 86400 },
+        signal: AbortSignal.timeout(2500),
       }
     );
     if (wikiRes.ok) {
@@ -140,19 +155,24 @@ async function resolvePersonPortrait(personName: string): Promise<string> {
 }
 
 async function fetchItunesSearch(term: string): Promise<ItunesMovieRaw[]> {
-  const res = await fetch(
-    `https://itunes.apple.com/search?term=${encodeURIComponent(
-      term
-    )}&media=movie&entity=movie&limit=12`,
-    {
-      headers: { Accept: "application/json", "User-Agent": "MoriApp/3.8" },
-      signal: AbortSignal.timeout(5000),
-      next: { revalidate: 300 },
-    }
-  ).catch(() => null);
-  if (!res || !res.ok) return [];
-  const json = (await res.json()) as { results?: ItunesMovieRaw[] };
-  return json.results ?? [];
+  try {
+    const res = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(
+        term
+      )}&media=movie&entity=movie&limit=12`,
+      {
+        headers: { Accept: "application/json", "User-Agent": "MoriApp/3.8" },
+        signal: AbortSignal.timeout(3500),
+      }
+    );
+    if (!res.ok) return [];
+    const text = await res.text();
+    if (!text.trim()) return [];
+    const json = JSON.parse(text) as { results?: ItunesMovieRaw[] };
+    return json.results ?? [];
+  } catch {
+    return [];
+  }
 }
 
 async function fetchImdbRichTitleData(imdbId: string): Promise<{
@@ -425,15 +445,57 @@ async function fetchImdbRichTitleData(imdbId: string): Promise<{
 }
 
 async function hydrateMissingPortraits(
-  people: PersonCard[]
+  people: PersonCard[],
+  maxResolve = 6
 ): Promise<PersonCard[]> {
   return Promise.all(
-    people.map(async (p) => {
-      if (p.photoUrl) return p;
+    people.map(async (p, idx) => {
+      if (p.photoUrl || idx >= maxResolve) return p;
       const photoUrl = await resolvePersonPortrait(p.name);
       return { ...p, photoUrl };
     })
   );
+}
+
+async function fetchAppleRssEntries(): Promise<
+  Array<{
+    id?: { attributes?: { "im:id"?: string } };
+    "im:name"?: { label?: string };
+    "im:artist"?: { label?: string };
+    "im:image"?: Array<{ label?: string }>;
+    "im:releaseDate"?: { label?: string };
+    category?: { attributes?: { label?: string } };
+    summary?: { label?: string };
+  }>
+> {
+  try {
+    const res = await fetch(
+      "https://itunes.apple.com/us/rss/topmovies/limit=25/json",
+      {
+        headers: { Accept: "application/json", "User-Agent": "MoriApp/3.8" },
+        signal: AbortSignal.timeout(3500),
+      }
+    );
+    if (!res.ok) return [];
+    const text = await res.text();
+    if (!text.trim()) return [];
+    const json = JSON.parse(text) as {
+      feed?: {
+        entry?: Array<{
+          id?: { attributes?: { "im:id"?: string } };
+          "im:name"?: { label?: string };
+          "im:artist"?: { label?: string };
+          "im:image"?: Array<{ label?: string }>;
+          "im:releaseDate"?: { label?: string };
+          category?: { attributes?: { label?: string } };
+          summary?: { label?: string };
+        }>;
+      };
+    };
+    return json.feed?.entry ?? [];
+  } catch {
+    return [];
+  }
 }
 
 async function fetchSimilarItunesMovies(
@@ -443,7 +505,7 @@ async function fetchSimilarItunesMovies(
   const term = genre && genre !== "Movie" ? `${genre} movie` : "popular movie";
   const items = await fetchItunesSearch(term);
   const excludeKey = normalizeTitleKey(excludeTitle);
-  return items
+  const fromItunes = items
     .filter(
       (m) => m.trackName && normalizeTitleKey(m.trackName) !== excludeKey
     )
@@ -455,6 +517,33 @@ async function fetchSimilarItunesMovies(
       genre: m.primaryGenreName || genre || "Movie",
       posterUrl: upgradeItunesPoster(m.artworkUrl100),
     }));
+  if (fromItunes.length > 0) return fromItunes;
+
+  const rss = await fetchAppleRssEntries();
+  const mapped = rss
+    .map((e) => {
+      const id = e.id?.attributes?.["im:id"] || "";
+      const title = e["im:name"]?.label || "Movie";
+      const images = e["im:image"] ?? [];
+      const rawPoster =
+        images[images.length - 1]?.label || images[0]?.label || "";
+      return {
+        id,
+        title,
+        year: e["im:releaseDate"]?.label
+          ? e["im:releaseDate"]!.label!.slice(0, 4)
+          : null,
+        genre: e.category?.attributes?.label || "Movie",
+        posterUrl: upgradeItunesPoster(rawPoster),
+      };
+    })
+    .filter((m) => Boolean(m.id) && normalizeTitleKey(m.title) !== excludeKey);
+
+  const genreLower = genre.toLowerCase();
+  const matching = mapped.filter((m) =>
+    m.genre.toLowerCase().includes(genreLower)
+  );
+  return (matching.length >= 4 ? matching : mapped).slice(0, 8);
 }
 
 export async function GET(
@@ -473,7 +562,7 @@ export async function GET(
     if (tmdbKey && !cleanId.startsWith("tt")) {
       const res = await fetch(
         `${TMDB_API}/movie/${cleanId}?api_key=${tmdbKey}&append_to_response=credits,videos,recommendations`,
-        { signal: AbortSignal.timeout(6000), next: { revalidate: 300 } }
+        { signal: AbortSignal.timeout(4500) }
       );
       if (res.ok) {
         const m = (await res.json()) as {
@@ -657,32 +746,64 @@ export async function GET(
     } else {
       const lookupRes = await fetch(
         `https://itunes.apple.com/lookup?id=${encodeURIComponent(cleanId)}`,
-        { signal: AbortSignal.timeout(6000), next: { revalidate: 300 } }
-      );
-      if (!lookupRes.ok) {
-        throw new Error(`Movie lookup returned HTTP ${lookupRes.status}`);
+        { signal: AbortSignal.timeout(4500) }
+      ).catch(() => null);
+
+      let item: ItunesMovieRaw | undefined;
+      if (lookupRes && lookupRes.ok) {
+        const lookupText = await lookupRes.text();
+        if (lookupText.trim()) {
+          try {
+            const lookupJson = JSON.parse(lookupText) as {
+              results?: ItunesMovieRaw[];
+            };
+            item = lookupJson.results?.[0];
+          } catch {
+            item = undefined;
+          }
+        }
       }
-      const lookupJson = (await lookupRes.json()) as {
-        results?: ItunesMovieRaw[];
-      };
-      const item = lookupJson.results?.[0];
-      if (!item) {
-        return NextResponse.json(
-          { error: "Film tidak ditemukan." },
-          { status: 404 }
+
+      if (item) {
+        title = item.trackName || "Untitled Movie";
+        year = item.releaseDate ? item.releaseDate.slice(0, 4) : null;
+        releaseDate = item.releaseDate ? item.releaseDate.slice(0, 10) : null;
+        rating = item.contentAdvisoryRating || null;
+        runtime = formatMinutes(item.trackTimeMillis);
+        genres = item.primaryGenreName ? [item.primaryGenreName] : ["Movie"];
+        director = item.artistName || "Unknown";
+        synopsis =
+          item.longDescription || item.shortDescription || "Tidak ada deskripsi.";
+        posterUrl = upgradeItunesPoster(item.artworkUrl100);
+        country = item.country || null;
+      } else {
+        const rssEntries = await fetchAppleRssEntries();
+        const rssMatch = rssEntries.find(
+          (e) => e.id?.attributes?.["im:id"] === cleanId
         );
+        if (!rssMatch) {
+          return NextResponse.json(
+            { error: "Film tidak ditemukan." },
+            { status: 404 }
+          );
+        }
+        const images = rssMatch["im:image"] ?? [];
+        const rawPoster =
+          images[images.length - 1]?.label || images[0]?.label || "";
+        title = rssMatch["im:name"]?.label || "Untitled Movie";
+        year = rssMatch["im:releaseDate"]?.label
+          ? rssMatch["im:releaseDate"]!.label!.slice(0, 4)
+          : null;
+        releaseDate = rssMatch["im:releaseDate"]?.label
+          ? rssMatch["im:releaseDate"]!.label!.slice(0, 10)
+          : null;
+        genres = rssMatch.category?.attributes?.label
+          ? [rssMatch.category.attributes.label]
+          : ["Movie"];
+        director = rssMatch["im:artist"]?.label || "Unknown";
+        synopsis = rssMatch.summary?.label || "Tidak ada deskripsi.";
+        posterUrl = upgradeItunesPoster(rawPoster);
       }
-      title = item.trackName || "Untitled Movie";
-      year = item.releaseDate ? item.releaseDate.slice(0, 4) : null;
-      releaseDate = item.releaseDate ? item.releaseDate.slice(0, 10) : null;
-      rating = item.contentAdvisoryRating || null;
-      runtime = formatMinutes(item.trackTimeMillis);
-      genres = item.primaryGenreName ? [item.primaryGenreName] : ["Movie"];
-      director = item.artistName || "Unknown";
-      synopsis =
-        item.longDescription || item.shortDescription || "Tidak ada deskripsi.";
-      posterUrl = upgradeItunesPoster(item.artworkUrl100);
-      country = item.country || null;
 
       const imdbMatches = await fetchImdbSuggestions(`${title} ${year || ""}`);
       const movieHits = imdbMatches.filter((m) => m.id?.startsWith("tt"));
@@ -703,9 +824,19 @@ export async function GET(
     }
 
     const [imdbRich, ytRes, similarMovies] = await Promise.all([
-      imdbId ? fetchImdbRichTitleData(imdbId) : Promise.resolve(null),
-      yts(`${title} ${year || ""} official trailer`).catch(() => null),
-      fetchSimilarItunesMovies(genres[0] || "Movie", title),
+      imdbId
+        ? withTimeout(fetchImdbRichTitleData(imdbId), 3500, null)
+        : Promise.resolve(null),
+      withTimeout(
+        yts(`${title} ${year || ""} official trailer`).catch(() => null),
+        3000,
+        null
+      ),
+      withTimeout(
+        fetchSimilarItunesMovies(genres[0] || "Movie", title),
+        3500,
+        []
+      ),
     ]);
 
     const rawCast: PersonCard[] =
@@ -727,8 +858,8 @@ export async function GET(
         : [];
 
     const [cast, crew] = await Promise.all([
-      hydrateMissingPortraits(rawCast),
-      hydrateMissingPortraits(rawCrew),
+      withTimeout(hydrateMissingPortraits(rawCast, 6), 2500, rawCast),
+      withTimeout(hydrateMissingPortraits(rawCrew, 2), 2500, rawCrew),
     ]);
 
     const directorsList = crew.filter((c) => c.role === "Sutradara").map((c) => c.name);
