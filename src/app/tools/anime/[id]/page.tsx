@@ -57,7 +57,16 @@ function AnimeDetailContent() {
     if (!animeId) return;
     let active = true;
     fetch(`/api/anime?action=detail&id=${encodeURIComponent(animeId)}`)
-      .then((res) => res.json())
+      .then(async (res) => {
+        const text = await res.text();
+        if (!text.trim()) throw new Error("Empty response");
+        return JSON.parse(text) as {
+          anime?: AnimeDetail;
+          characters?: CharacterItem[];
+          recommendations?: RecItem[];
+          error?: string;
+        };
+      })
       .then(
         (data: {
           anime?: AnimeDetail;

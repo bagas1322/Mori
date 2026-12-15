@@ -31,6 +31,67 @@ const MOVIE_GENRES = [
   { id: "Thriller", label: "Thriller" },
 ];
 
+async function safeParseJson<T>(res: Response): Promise<T | null> {
+  const text = await res.text();
+  if (!text.trim()) return null;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchMoviesFromBrowser(
+  q: string,
+  genre: string
+): Promise<MovieSummary[]> {
+  const rssRes = await fetch(
+    "https://itunes.apple.com/us/rss/topmovies/limit=25/json",
+    { signal: AbortSignal.timeout(6000) }
+  );
+  if (!rssRes.ok) throw new Error("Gagal memuat film.");
+  const rssJson = await safeParseJson<{
+    feed?: {
+      entry?: Array<{
+        id?: { attributes?: { "im:id"?: string } };
+        "im:name"?: { label?: string };
+        "im:image"?: Array<{ label?: string }>;
+        "im:releaseDate"?: { label?: string };
+        category?: { attributes?: { label?: string } };
+      }>;
+    };
+  }>(rssRes);
+
+  let list: MovieSummary[] = (rssJson?.feed?.entry ?? [])
+    .map((e) => {
+      const id = e.id?.attributes?.["im:id"] || "";
+      const images = e["im:image"] ?? [];
+      const rawPoster =
+        images[images.length - 1]?.label || images[0]?.label || "";
+      return {
+        id,
+        title: e["im:name"]?.label || "Untitled Movie",
+        year: e["im:releaseDate"]?.label
+          ? e["im:releaseDate"]!.label!.slice(0, 4)
+          : null,
+        rating: null,
+        genre: e.category?.attributes?.label || "Movie",
+        posterUrl: rawPoster.replace(/\d+x\d+bb/, "600x900bb"),
+      };
+    })
+    .filter((m) => Boolean(m.id));
+
+  const trimmed = q.trim().toLowerCase();
+  if (trimmed) {
+    list = list.filter((m) => m.title.toLowerCase().includes(trimmed));
+  }
+  if (genre && genre !== "all") {
+    const g = genre.toLowerCase();
+    list = list.filter((m) => m.genre.toLowerCase().includes(g));
+  }
+  return list;
+}
+
 export default function MovieExplorerPage() {
   const [query, setQuery] = useState("");
   const [selectedGenre, setSelectedGenre] = useState("all");
@@ -48,14 +109,21 @@ export default function MovieExplorerPage() {
       });
       if (genre && genre !== "all") params.set("genre", genre);
       const res = await fetch(`/api/movies?${params.toString()}`);
-      const data = (await res.json()) as {
+      const data = await safeParseJson<{
         results?: MovieSummary[];
         error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Gagal memuat film.");
+      }>(res);
+      if (!res.ok || !data || data.error) {
+        throw new Error(data?.error || "Gagal memuat film.");
+      }
       setResults(data.results ?? []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat film.");
+    } catch {
+      try {
+        const direct = await fetchMoviesFromBrowser(q, genre);
+        setResults(direct);
+      } catch {
+        setError("Gagal memuat film.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -65,12 +133,12 @@ export default function MovieExplorerPage() {
     let active = true;
     fetch("/api/movies?action=search&q=")
       .then(async (res) => {
-        const data = (await res.json()) as {
+        const data = await safeParseJson<{
           results?: MovieSummary[];
           error?: string;
-        };
-        if (!res.ok || data.error) {
-          throw new Error(data.error || "Gagal memuat film.");
+        }>(res);
+        if (!res.ok || !data || data.error) {
+          throw new Error(data?.error || "Gagal memuat film.");
         }
         return data.results ?? [];
       })
@@ -79,10 +147,17 @@ export default function MovieExplorerPage() {
         setResults(list);
         setIsLoading(false);
       })
-      .catch((err) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Gagal memuat film.");
-          setIsLoading(false);
+      .catch(async () => {
+        try {
+          const direct = await fetchMoviesFromBrowser("", "all");
+          if (active) {
+            setResults(direct);
+            setError(null);
+          }
+        } catch {
+          if (active) setError("Gagal memuat film.");
+        } finally {
+          if (active) setIsLoading(false);
         }
       });
     return () => {

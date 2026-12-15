@@ -86,7 +86,11 @@ function MovieDetailContent() {
     if (!movieId) return;
     let active = true;
     fetch(`/api/movies/${encodeURIComponent(movieId)}`)
-      .then((res) => res.json())
+      .then(async (res) => {
+        const text = await res.text();
+        if (!text.trim()) throw new Error("Empty response");
+        return JSON.parse(text) as { movie?: MovieDetail; error?: string };
+      })
       .then((data: { movie?: MovieDetail; error?: string }) => {
         if (!active) return;
         if (data.error || !data.movie) {

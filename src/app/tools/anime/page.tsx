@@ -79,7 +79,9 @@ export default function AnimeExplorerPage() {
       signal: AbortSignal.timeout(6000),
     });
     if (!r.ok) throw new Error("AniList browser fallback failed");
-    const j = (await r.json()) as {
+    const rawText = await r.text();
+    if (!rawText.trim()) throw new Error("AniList empty response");
+    const j = JSON.parse(rawText) as {
       data?: {
         Page?: {
           media?: Array<{
@@ -117,11 +119,11 @@ export default function AnimeExplorerPage() {
       });
       if (genre && genre !== "all") params.set("genre", genre);
       const res = await fetch(`/api/anime?${params.toString()}`);
-      const data = (await res.json()) as {
-        results?: AnimeSummary[];
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Gagal memuat anime.");
+      const text = await res.text();
+      const data = text.trim()
+        ? (JSON.parse(text) as { results?: AnimeSummary[]; error?: string })
+        : null;
+      if (!res.ok || !data) throw new Error(data?.error || "Gagal memuat anime.");
       setResults(data.results ?? []);
     } catch {
       try {
@@ -139,12 +141,12 @@ export default function AnimeExplorerPage() {
     let active = true;
     fetch("/api/anime?action=search&q=")
       .then(async (res) => {
-        const data = (await res.json()) as {
-          results?: AnimeSummary[];
-          error?: string;
-        };
-        if (!res.ok || data.error) {
-          throw new Error(data.error || "API error");
+        const text = await res.text();
+        const data = text.trim()
+          ? (JSON.parse(text) as { results?: AnimeSummary[]; error?: string })
+          : null;
+        if (!res.ok || !data || data.error) {
+          throw new Error(data?.error || "API error");
         }
         return data.results ?? [];
       })

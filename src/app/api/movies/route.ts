@@ -87,8 +87,7 @@ function genreMatches(itemGenre: string, selectedGenre: string): boolean {
 async function fetchAppleTopMovies(): Promise<MovieSummaryItem[]> {
   const res = await fetch(APPLE_RSS_TOP_MOVIES, {
     headers: { Accept: "application/json", "User-Agent": "MoriApp/3.5" },
-    signal: AbortSignal.timeout(6000),
-    next: { revalidate: 300 },
+    signal: AbortSignal.timeout(4500),
   });
   if (!res.ok) throw new Error(`Apple RSS HTTP ${res.status}`);
   const json = (await res.json()) as {
