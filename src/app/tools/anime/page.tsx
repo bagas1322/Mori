@@ -40,6 +40,73 @@ export default function AnimeExplorerPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchAnimeFromBrowserAniList = async (
+    q: string,
+    genre: string
+  ): Promise<AnimeSummary[]> => {
+    const gqlQuery = `
+    query ($page: Int, $perPage: Int, $search: String, $genre: String, $sort: [MediaSort]) {
+      Page(page: $page, perPage: $perPage) {
+        media(type: ANIME, isAdult: false, search: $search, genre: $genre, sort: $sort) {
+          id
+          title { romaji english }
+          averageScore
+          episodes
+          status
+          seasonYear
+          coverImage { extraLarge large }
+          genres
+        }
+      }
+    }`;
+    const variables: Record<string, unknown> = {
+      page: 1,
+      perPage: 20,
+      sort: q
+        ? ["SEARCH_MATCH", "POPULARITY_DESC"]
+        : ["TRENDING_DESC", "POPULARITY_DESC"],
+    };
+    if (q.trim()) variables.search = q.trim();
+    if (genre && genre !== "all") variables.genre = genre;
+
+    const r = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ query: gqlQuery, variables }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) throw new Error("AniList browser fallback failed");
+    const j = (await r.json()) as {
+      data?: {
+        Page?: {
+          media?: Array<{
+            id: number;
+            title?: { romaji?: string; english?: string };
+            averageScore?: number | null;
+            episodes?: number | null;
+            status?: string | null;
+            seasonYear?: number | null;
+            coverImage?: { extraLarge?: string; large?: string };
+            genres?: string[];
+          }>;
+        };
+      };
+    };
+    return (j.data?.Page?.media ?? []).map((m) => ({
+      id: m.id,
+      title: m.title?.english || m.title?.romaji || "Untitled Anime",
+      score: m.averageScore ? Number((m.averageScore / 10).toFixed(1)) : null,
+      episodes: m.episodes ?? null,
+      status: m.status || "Unknown",
+      year: m.seasonYear ?? null,
+      imageUrl: m.coverImage?.extraLarge || m.coverImage?.large || "",
+      genres: m.genres ?? [],
+    }));
+  };
+
   const fetchAnime = async (q: string, genre = selectedGenre) => {
     setIsLoading(true);
     setError(null);
@@ -56,8 +123,13 @@ export default function AnimeExplorerPage() {
       };
       if (!res.ok) throw new Error(data.error || "Gagal memuat anime.");
       setResults(data.results ?? []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat anime.");
+    } catch {
+      try {
+        const direct = await fetchAnimeFromBrowserAniList(q, genre);
+        setResults(direct);
+      } catch (err2) {
+        setError(err2 instanceof Error ? err2.message : "Gagal memuat anime.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -66,17 +138,32 @@ export default function AnimeExplorerPage() {
   useEffect(() => {
     let active = true;
     fetch("/api/anime?action=search&q=")
-      .then((res) => res.json())
-      .then((data: { results?: AnimeSummary[]; error?: string }) => {
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          results?: AnimeSummary[];
+          error?: string;
+        };
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "API error");
+        }
+        return data.results ?? [];
+      })
+      .then((list) => {
         if (!active) return;
-        if (data.error) setError(data.error);
-        else setResults(data.results ?? []);
+        setResults(list);
         setIsLoading(false);
       })
-      .catch(() => {
-        if (active) {
-          setError("Gagal memuat anime.");
-          setIsLoading(false);
+      .catch(async () => {
+        try {
+          const direct = await fetchAnimeFromBrowserAniList("", "all");
+          if (active) {
+            setResults(direct);
+            setError(null);
+          }
+        } catch {
+          if (active) setError("Gagal memuat anime.");
+        } finally {
+          if (active) setIsLoading(false);
         }
       });
     return () => {

@@ -159,8 +159,7 @@ async function fetchAniList<T>(
     method: "POST",
     headers: ANILIST_HEADERS,
     body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(6000),
-    next: { revalidate: 300 },
+    signal: AbortSignal.timeout(4500),
   });
   if (!res.ok) {
     throw new Error(`AniList HTTP ${res.status}`);
@@ -266,9 +265,8 @@ export async function GET(req: NextRequest) {
         : `${JIKAN_API}/top/anime?filter=airing&limit=20&sfw=true`;
 
       const res = await fetch(jikanUrl, {
-        headers: { Accept: "application/json", "User-Agent": "MoriApp/3.5" },
-        signal: AbortSignal.timeout(7000),
-        next: { revalidate: 300 },
+        headers: { Accept: "application/json", "User-Agent": "MoriApp/4.9" },
+        signal: AbortSignal.timeout(4500),
       });
       if (!res.ok) {
         throw new Error(`Anime API returned HTTP ${res.status}`);

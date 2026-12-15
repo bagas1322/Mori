@@ -64,16 +64,24 @@ export default function MovieExplorerPage() {
   useEffect(() => {
     let active = true;
     fetch("/api/movies?action=search&q=")
-      .then((res) => res.json())
-      .then((data: { results?: MovieSummary[]; error?: string }) => {
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          results?: MovieSummary[];
+          error?: string;
+        };
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "Gagal memuat film.");
+        }
+        return data.results ?? [];
+      })
+      .then((list) => {
         if (!active) return;
-        if (data.error) setError(data.error);
-        else setResults(data.results ?? []);
+        setResults(list);
         setIsLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
-          setError("Gagal memuat film.");
+          setError(err instanceof Error ? err.message : "Gagal memuat film.");
           setIsLoading(false);
         }
       });

@@ -114,37 +114,43 @@ async function fetchAppleTopMovies(): Promise<MovieSummaryItem[]> {
 async function fetchImdbSuggestions(query: string): Promise<ImdbSuggestItem[]> {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const res = await fetch(
-    `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(q)}.json`,
-    {
-      headers: { Accept: "application/json", "User-Agent": "MoriApp/3.5" },
-      signal: AbortSignal.timeout(5000),
-      next: { revalidate: 300 },
-    }
-  );
-  if (!res.ok) return [];
-  const json = (await res.json()) as { d?: ImdbSuggestItem[] };
-  return (json.d ?? []).filter(
-    (item) =>
-      item.id?.startsWith("tt") &&
-      (!item.qid || item.qid === "movie" || item.qid === "feature" || item.qid === "tvMovie")
-  );
+  try {
+    const res = await fetch(
+      `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(q)}.json`,
+      {
+        headers: { Accept: "application/json", "User-Agent": "MoriApp/4.9" },
+        signal: AbortSignal.timeout(4500),
+      }
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as { d?: ImdbSuggestItem[] };
+    return (json.d ?? []).filter(
+      (item) =>
+        item.id?.startsWith("tt") &&
+        (!item.qid || item.qid === "movie" || item.qid === "feature" || item.qid === "tvMovie")
+    );
+  } catch {
+    return [];
+  }
 }
 
 async function fetchItunesSearch(term: string): Promise<ItunesMovieRaw[]> {
-  const res = await fetch(
-    `https://itunes.apple.com/search?term=${encodeURIComponent(
-      term
-    )}&media=movie&entity=movie&limit=20`,
-    {
-      headers: { Accept: "application/json", "User-Agent": "MoriApp/3.5" },
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 300 },
-    }
-  );
-  if (!res.ok) return [];
-  const json = (await res.json()) as { results?: ItunesMovieRaw[] };
-  return json.results ?? [];
+  try {
+    const res = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(
+        term
+      )}&media=movie&entity=movie&limit=20`,
+      {
+        headers: { Accept: "application/json", "User-Agent": "MoriApp/4.9" },
+        signal: AbortSignal.timeout(4500),
+      }
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as { results?: ItunesMovieRaw[] };
+    return json.results ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -205,32 +211,50 @@ export async function GET(req: NextRequest) {
           if (filtered.length >= 6) {
             return NextResponse.json({ results: filtered, source: "apple-rss" });
           }
-          const itunesGenre = (await fetchItunesSearch(`${genre} movie`)).map(
-            mapItunesSummary
-          );
-          const merged = [...filtered, ...itunesGenre].filter(
+          const [itunesGenre, imdbGenre] = await Promise.all([
+            fetchItunesSearch(`${genre} movie`),
+            fetchImdbSuggestions(genre),
+          ]);
+          const mappedImdb: MovieSummaryItem[] = imdbGenre.map((item) => ({
+            id: item.id,
+            title: item.l || "Untitled Movie",
+            year: item.y ? String(item.y) : null,
+            rating: "IMDb",
+            genre,
+            posterUrl: item.i?.imageUrl || "",
+          }));
+          const merged = [
+            ...filtered,
+            ...itunesGenre.map(mapItunesSummary),
+            ...mappedImdb,
+          ].filter(
             (item, idx, arr) =>
               arr.findIndex(
                 (x) => normalizeTitleKey(x.title) === normalizeTitleKey(item.title)
               ) === idx
           );
-          return NextResponse.json({ results: merged.slice(0, 20), source: "itunes" });
+          return NextResponse.json({ results: merged.slice(0, 20), source: "rss+imdb" });
         }
 
         if (topMovies.length > 0) {
           return NextResponse.json({ results: topMovies, source: "apple-rss" });
         }
 
-        const fallback = (await fetchItunesSearch("top popular movie")).map(
-          mapItunesSummary
-        );
-        return NextResponse.json({ results: fallback, source: "itunes" });
+        const imdbPopular = (await fetchImdbSuggestions("2025")).map((item) => ({
+          id: item.id,
+          title: item.l || "Untitled Movie",
+          year: item.y ? String(item.y) : null,
+          rating: "IMDb",
+          genre: "Movie",
+          posterUrl: item.i?.imageUrl || "",
+        }));
+        return NextResponse.json({ results: imdbPopular, source: "imdb" });
       }
 
-      // Fuzzy / Typo-tolerant search: iTunes Search + IMDb Suggestion in parallel
-      const [itunesRaw, imdbItems] = await Promise.all([
-        fetchItunesSearch(q),
+      // Fuzzy / Typo-tolerant search: IMDb Suggestion + iTunes Search in parallel
+      const [imdbItems, itunesRaw] = await Promise.all([
         fetchImdbSuggestions(q),
+        fetchItunesSearch(q),
       ]);
 
       const merged: MovieSummaryItem[] = [];
